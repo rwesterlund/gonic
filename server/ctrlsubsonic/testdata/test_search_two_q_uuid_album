@@ -8,7 +8,7 @@
     "searchResult2": {
       "album": [
         {
-          "id": "al-3",
+          "id": "fo-3",
           "album": "album-aa",
           "artist": "artist-a",
           "artists": [],
@@ -23,14 +23,11 @@
           "genres": [
             {
               "name": "Rock"
-            },
-            {
-              "name": "Pop"
             }
           ],
           "isDir": true,
           "isVideo": false,
-          "parent": "al-2",
+          "parent": "fo-2",
           "title": "album-aa",
           "mediaType": "album",
           "year": 2018,

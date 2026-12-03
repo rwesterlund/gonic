@@ -8,7 +8,7 @@
     "searchResult2": {
       "album": [
         {
-          "id": "al-3",
+          "id": "fo-3",
           "album": "album-aa",
           "artist": "artist-a",
           "artists": [],
@@ -23,14 +23,11 @@
           "genres": [
             {
               "name": "Rock"
-            },
-            {
-              "name": "Pop"
             }
           ],
           "isDir": true,
           "isVideo": false,
-          "parent": "al-2",
+          "parent": "fo-2",
           "title": "album-aa",
           "mediaType": "album",
           "year": 2018,
@@ -43,7 +40,7 @@
           "played": ""
         },
         {
-          "id": "al-4",
+          "id": "fo-4",
           "album": "album-ab",
           "artist": "artist-a",
           "artists": [],
@@ -52,21 +49,18 @@
           "displayAlbumArtist": "artist-a",
           "contributors": [],
           "displayComposer": "",
-          "coverArt": "al-4",
+          "coverArt": "fo-4",
           "created": "2019-11-30T00:00:00Z",
           "duration": 200,
-          "genre": "Rock",
+          "genre": "Pop",
           "genres": [
-            {
-              "name": "Rock"
-            },
             {
               "name": "Pop"
             }
           ],
           "isDir": true,
           "isVideo": false,
-          "parent": "al-2",
+          "parent": "fo-2",
           "title": "album-ab",
           "mediaType": "album",
           "year": 2019,

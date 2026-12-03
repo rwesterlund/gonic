@@ -8,7 +8,51 @@
     "albumList2": {
       "album": [
         {
-          "id": "al-6",
+          "id": "al-1",
+          "created": "2019-11-30T00:00:00Z",
+          "artistId": "ar-1",
+          "artist": "artist-a",
+          "artists": [
+            {
+              "id": "ar-1",
+              "name": "artist-a"
+            }
+          ],
+          "displayArtist": "artist-a",
+          "title": "album-aa",
+          "album": "album-aa",
+          "name": "album-aa",
+          "songCount": 3,
+          "duration": 300,
+          "playCount": 7,
+          "played": "2020-07-01T12:00:00Z",
+          "genre": "Rock",
+          "genres": [
+            {
+              "name": "Rock"
+            },
+            {
+              "name": "Pop"
+            },
+            {
+              "name": "Jazz"
+            }
+          ],
+          "year": 2018,
+          "isCompilation": false,
+          "releaseTypes": [
+            "Album"
+          ],
+          "recordLabels": [],
+          "discTitles": [],
+          "musicBrainzId": "00000000-0000-0000-0000-0000000000aa",
+          "version": "Deluxe Edition",
+          "starred": "2020-05-01T12:00:00Z",
+          "userRating": 4,
+          "averageRating": 4
+        },
+        {
+          "id": "al-3",
           "created": "2019-11-30T00:00:00Z",
           "artistId": "ar-17",
           "artist": "The Mighty B (LP)",
@@ -40,6 +84,116 @@
           "recordLabels": [],
           "discTitles": [],
           "musicBrainzId": "00000000-0000-0000-0000-0000000000ba",
+          "version": "Deluxe Edition"
+        },
+        {
+          "id": "al-9",
+          "created": "2019-11-30T00:00:00Z",
+          "artistId": "ar-20",
+          "artist": "artist-j1",
+          "artists": [
+            {
+              "id": "ar-20",
+              "name": "artist-j1"
+            }
+          ],
+          "displayArtist": "artist-j1",
+          "title": "album-j1",
+          "album": "album-j1",
+          "name": "album-j1",
+          "songCount": 1,
+          "duration": 100,
+          "playCount": 0,
+          "played": "",
+          "genre": "Jazz",
+          "genres": [
+            {
+              "name": "Jazz"
+            }
+          ],
+          "year": 2015,
+          "isCompilation": false,
+          "releaseTypes": [
+            "Album"
+          ],
+          "recordLabels": [],
+          "discTitles": [],
+          "musicBrainzId": "",
+          "version": "Deluxe Edition"
+        },
+        {
+          "id": "al-10",
+          "created": "2019-11-30T00:00:00Z",
+          "artistId": "ar-21",
+          "artist": "artist-j2",
+          "artists": [
+            {
+              "id": "ar-21",
+              "name": "artist-j2"
+            }
+          ],
+          "displayArtist": "artist-j2",
+          "title": "album-j2",
+          "album": "album-j2",
+          "name": "album-j2",
+          "songCount": 2,
+          "duration": 200,
+          "playCount": 0,
+          "played": "",
+          "genre": "Jazz",
+          "genres": [
+            {
+              "name": "Jazz"
+            }
+          ],
+          "year": 2015,
+          "isCompilation": false,
+          "releaseTypes": [
+            "Album"
+          ],
+          "recordLabels": [],
+          "discTitles": [],
+          "musicBrainzId": "",
+          "version": "Deluxe Edition"
+        },
+        {
+          "id": "al-11",
+          "created": "2019-11-30T00:00:00Z",
+          "artistId": "ar-22",
+          "artist": "Various Artists",
+          "artists": [
+            {
+              "id": "ar-22",
+              "name": "Various Artists"
+            }
+          ],
+          "displayArtist": "Various Artists",
+          "title": "comp",
+          "album": "comp",
+          "coverArt": "tr-17",
+          "name": "comp",
+          "songCount": 2,
+          "duration": 200,
+          "playCount": 0,
+          "played": "",
+          "genre": "Rock",
+          "genres": [
+            {
+              "name": "Rock"
+            },
+            {
+              "name": "Jazz"
+            }
+          ],
+          "year": 2020,
+          "isCompilation": true,
+          "releaseTypes": [
+            "Album",
+            "Compilation"
+          ],
+          "recordLabels": [],
+          "discTitles": [],
+          "musicBrainzId": "",
           "version": "Deluxe Edition"
         }
       ]

@@ -8,14 +8,14 @@
     "albumList": {
       "album": [
         {
-          "id": "al-3",
+          "id": "fo-3",
           "created": "2019-11-30T00:00:00Z",
           "artist": "artist-a",
           "artists": [],
           "displayArtist": "artist-a",
           "title": "album-aa",
           "album": "album-aa",
-          "parent": "al-2",
+          "parent": "fo-2",
           "isDir": true,
           "name": "album-aa",
           "songCount": 3,
@@ -26,9 +26,6 @@
           "genres": [
             {
               "name": "Rock"
-            },
-            {
-              "name": "Pop"
             }
           ],
           "year": 2018,
@@ -43,14 +40,14 @@
           "averageRating": 4
         },
         {
-          "id": "al-8",
+          "id": "fo-8",
           "created": "2019-11-30T00:00:00Z",
           "artist": "collab-ab",
           "artists": [],
           "displayArtist": "collab-ab",
           "title": "album-collab",
           "album": "album-collab",
-          "parent": "al-7",
+          "parent": "fo-7",
           "isDir": true,
           "name": "album-collab",
           "songCount": 1,

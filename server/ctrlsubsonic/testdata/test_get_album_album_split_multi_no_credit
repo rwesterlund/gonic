@@ -6,7 +6,7 @@
     "serverVersion": "",
     "openSubsonic": true,
     "album": {
-      "id": "al-10",
+      "id": "al-5",
       "created": "2019-11-30T00:00:00Z",
       "artistId": "ar-1",
       "artist": "artist-a",
@@ -37,9 +37,9 @@
       "year": 2023,
       "song": [
         {
-          "id": "tr-8",
+          "id": "tr-9",
           "album": "album-split",
-          "albumId": "al-10",
+          "albumId": "al-5",
           "artist": "artist-a",
           "artistId": "ar-1",
           "artists": [
@@ -78,7 +78,7 @@
           ],
           "isDir": false,
           "isVideo": false,
-          "parent": "al-10",
+          "parent": "al-5",
           "path": "split-ab/album-split/track-0.flac",
           "suffix": "flac",
           "title": "split-track",

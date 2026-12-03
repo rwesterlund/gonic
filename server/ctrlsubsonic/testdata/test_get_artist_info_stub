@@ -4,6 +4,15 @@
     "version": "1.16.1",
     "type": "gonic",
     "serverVersion": "",
-    "openSubsonic": true
+    "openSubsonic": true,
+    "artistInfo": {
+      "biography": "",
+      "musicBrainzId": "",
+      "lastFmUrl": "",
+      "smallImageUrl": "",
+      "mediumImageUrl": "",
+      "largeImageUrl": "",
+      "artistImageUrl": ""
+    }
   }
 }

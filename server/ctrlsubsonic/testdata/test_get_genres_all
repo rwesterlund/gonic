@@ -9,8 +9,8 @@
       "genre": [
         {
           "value": "Jazz",
-          "songCount": 3,
-          "albumCount": 1
+          "songCount": 6,
+          "albumCount": 5
         },
         {
           "value": "Pop",
@@ -19,8 +19,8 @@
         },
         {
           "value": "Rock",
-          "songCount": 6,
-          "albumCount": 5
+          "songCount": 9,
+          "albumCount": 6
         }
       ]
     }

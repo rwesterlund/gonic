@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### ⚠ Breaking changes
+
+* **scanner:** folders and albums are now separate. folders follow the disk, and albums are grouped from each
+  file's own tags, across folders. see the "directory structure" section of the readme
+* upgrading migrates the database and reads every file again on the next scan, which takes as long as a
+  first scan
+* browse by folder ids are now `fo-` instead of `al-`, so clients need to resync their library once. stars
+  and ratings on folders are kept as folder stars and ratings; album stars and ratings start empty
+* tracks right in a music path are now scanned, and shown in `getIndexes` and the root folder
+
 ## [0.23.0](https://www.github.com/sentriz/gonic/compare/v0.22.0...v0.23.0) (2026-10-22)
 
 

@@ -3,6 +3,7 @@ package spec
 
 import (
 	"cmp"
+	"fmt"
 	"math"
 	"path/filepath"
 	"sort"
@@ -10,12 +11,13 @@ import (
 	"github.com/jinzhu/gorm"
 
 	"go.senan.xyz/gonic/db"
+	"go.senan.xyz/gonic/server/ctrlsubsonic/specid"
 )
 
 func LoadTrackByFolder(userID int) func(*gorm.DB) *gorm.DB {
 	return func(q *gorm.DB) *gorm.DB {
 		return q.
-			Scopes(TrackWithAverageRating, TrackWithArtistCredits, TrackWithUserData(userID)).
+			Scopes(TrackWithAverageRating, TrackWithArtistCredits, TrackWithFolder, TrackWithUserData(userID)).
 			Preload("Album").
 			Preload("Genres").
 			Preload("ISRCs").
@@ -23,38 +25,90 @@ func LoadTrackByFolder(userID int) func(*gorm.DB) *gorm.DB {
 	}
 }
 
-// LoadAlbumByFolder loads an album row as used by the browse-by-folder
-// endpoints, where an album also stands in for a folder/artist/directory.
-func LoadAlbumByFolder(userID int) func(*gorm.DB) *gorm.DB {
+// LoadFolder loads a folder row as used by the browse by folder endpoints, where a folder
+// stands in for an artist, an album, or a directory.
+func LoadFolder(userID int) func(*gorm.DB) *gorm.DB {
 	return func(q *gorm.DB) *gorm.DB {
 		return q.
-			Select([]string{"albums.*", albumChildCountColumn, albumDurationColumn, albumAverageRatingColumn}).
-			Scopes(AlbumWithUserData(userID)).
-			Preload("Parent").
-			Preload("Genres")
+			Scopes(FolderWithUserPlay(userID), FolderWithUserData(userID)).
+			Preload("Parent")
 	}
 }
 
-// LoadAlbumListByFolder loads an album row as used by the browse-by-folder album lists, which
-// show the album's track count, duration, and play stats alongside its parent folder.
-func LoadAlbumListByFolder(userID int) func(*gorm.DB) *gorm.DB {
-	return func(q *gorm.DB) *gorm.DB {
-		return q.
-			Scopes(AlbumWithUserPlay(userID), AlbumWithUserData(userID)).
-			Preload("Parent").
-			Preload("Genres")
+// FillFolderCovers sets InheritedCoverID for folders without a cover of their own, from the first
+// folder under them that has one, so that folders of folders aren't shown bare. a cover file is
+// preferred over an embedded cover.
+func FillFolderCovers(dbc *gorm.DB, folders []*FolderRow) error {
+	sep := string(filepath.Separator)
+	for _, f := range folders {
+		if f.Cover != "" || f.EmbeddedCoverTrackID != nil || f.ParentID == 0 {
+			continue
+		}
+		// descendants have a left path starting with this folder's path. a range on left_path can
+		// use the abs path index, and avoids LIKE treating % and _ in names as wildcards
+		prefix := filepath.Join(f.LeftPath, f.RightPath) + sep
+		upper := prefix[:len(prefix)-1] + string(rune(filepath.Separator+1))
+		var sub db.Folder
+		err := dbc.
+			Select("id, cover, embedded_cover_track_id").
+			Where("root_dir=? AND left_path>=? AND left_path<?", f.RootDir, prefix, upper).
+			Where("cover<>'' OR embedded_cover_track_id IS NOT NULL").
+			Order("CASE WHEN cover<>'' THEN 0 ELSE 1 END, left_path, right_path").
+			Limit(1).
+			Find(&sub).
+			Error
+		if err != nil && !gorm.IsRecordNotFoundError(err) {
+			return fmt.Errorf("find cover under %q: %w", prefix, err)
+		}
+		f.InheritedCoverID = folderCoverID(&sub)
 	}
+	return nil
 }
 
-func NewAlbumByFolder(f *AlbumRow) *Album {
+func folderCoverID(f *db.Folder) *specid.ID {
+	switch {
+	case f.ID == 0:
+		return nil
+	case f.Cover != "":
+		return f.SID()
+	case f.EmbeddedCoverTrackID != nil:
+		return f.EmbeddedCoverTrackSID()
+	}
+	return nil
+}
+
+// folderName is the folder's name, or for a music path's root folder, the music path's.
+func folderName(f *db.Folder) string {
+	if f.ParentID == 0 {
+		return filepath.Base(f.RootDir)
+	}
+	return f.RightPath
+}
+
+// parentFolderName is the name of the folder's parent, the folder's "artist". it's empty for the
+// root folder and for folders right under it.
+func parentFolderName(f *FolderRow) string {
+	if f.Parent == nil || f.Parent.ParentID == 0 {
+		return ""
+	}
+	return f.Parent.RightPath
+}
+
+func (f *FolderRow) CoverID() *specid.ID {
+	if id := folderCoverID(&f.Folder); id != nil {
+		return id
+	}
+	return f.InheritedCoverID
+}
+
+func NewAlbumByFolder(f *FolderRow) *Album {
 	a := &Album{
-		Artist:        f.Parent.RightPath,
 		ID:            f.SID(),
 		IsDir:         true,
 		ParentID:      f.ParentSID(),
-		Album:         f.RightPath,
-		Name:          f.RightPath,
-		Title:         f.RightPath,
+		Album:         folderName(&f.Folder),
+		Name:          folderName(&f.Folder),
+		Title:         folderName(&f.Folder),
 		TrackCount:    f.ChildCount,
 		Duration:      f.Duration,
 		Created:       f.CreatedAt,
@@ -66,77 +120,64 @@ func NewAlbumByFolder(f *AlbumRow) *Album {
 		RecordLabels:  []*RecordLabel{},
 		DiscTitles:    []*DiscTitle{},
 		Genres:        []*GenreRef{},
-		Year:          f.TagYear,
+		Year:          f.Year,
+		Genre:         f.Genre,
+		CoverID:       f.CoverID(),
 	}
+	a.Artist = parentFolderName(f)
 	a.DisplayArtist = a.Artist
-	for _, g := range f.Genres {
-		a.Genres = append(a.Genres, &GenreRef{Name: g.Name})
+	if f.Genre != "" {
+		a.Genres = append(a.Genres, &GenreRef{Name: f.Genre})
 	}
-	if len(f.Genres) > 0 {
-		a.Genre = f.Genres[0].Name
+	if f.FolderStar != nil {
+		a.Starred = &f.FolderStar.StarDate
 	}
-	if f.AlbumStar != nil {
-		a.Starred = &f.AlbumStar.StarDate
-	}
-	if f.AlbumRating != nil {
-		a.UserRating = f.AlbumRating.Rating
-	}
-	if f.Cover != "" {
-		a.CoverID = f.SID()
-	} else if f.EmbeddedCoverTrackID != nil {
-		a.CoverID = f.EmbeddedCoverTrackSID()
+	if f.FolderRating != nil {
+		a.UserRating = f.FolderRating.Rating
 	}
 	return a
 }
 
-func NewTCAlbumByFolder(f *AlbumRow) *TrackChild {
+func NewTCAlbumByFolder(f *FolderRow) *TrackChild {
 	trCh := &TrackChild{
 		ID:            f.SID(),
 		IsDir:         true,
 		MediaType:     MediaTypeAlbum,
-		Title:         f.RightPath,
+		Title:         folderName(&f.Folder),
 		ParentID:      f.ParentSID(),
 		CreatedAt:     f.CreatedAt,
 		AverageRating: f.AverageRating,
-		Year:          f.TagYear,
+		Year:          f.Year,
 		Artists:       []*ArtistRef{},
 		AlbumArtists:  []*ArtistRef{},
 		Contributors:  []*Contributor{},
 		Genres:        []*GenreRef{},
 		ISRC:          []string{},
 		Duration:      f.Duration,
+		Genre:         f.Genre,
+		CoverID:       f.CoverID(),
 	}
-	// the root folder has no parent
-	if f.Parent != nil {
-		trCh.Artist = f.Parent.RightPath
-	}
+	trCh.Artist = parentFolderName(f)
 	trCh.DisplayArtist = trCh.Artist
 	trCh.AlbumDisplayArtist = trCh.Artist
 	if f.ChildCount > 0 {
-		trCh.Album = f.RightPath
+		trCh.Album = folderName(&f.Folder)
 	}
-	for _, g := range f.Genres {
-		trCh.Genres = append(trCh.Genres, &GenreRef{Name: g.Name})
+	if f.Genre != "" {
+		trCh.Genres = append(trCh.Genres, &GenreRef{Name: f.Genre})
 	}
-	if len(f.Genres) > 0 {
-		trCh.Genre = f.Genres[0].Name
+	if f.FolderStar != nil {
+		trCh.Starred = &f.FolderStar.StarDate
 	}
-	if f.AlbumStar != nil {
-		trCh.Starred = &f.AlbumStar.StarDate
+	if f.FolderRating != nil {
+		trCh.UserRating = f.FolderRating.Rating
 	}
-	if f.AlbumRating != nil {
-		trCh.UserRating = f.AlbumRating.Rating
-	}
-	if f.Cover != "" {
-		trCh.CoverID = f.SID()
-	} else if f.EmbeddedCoverTrackID != nil {
-		trCh.CoverID = f.EmbeddedCoverTrackSID()
-	}
-
 	return trCh
 }
 
-func NewTCTrackByFolder(t *TrackRow, parent *db.Album) *TrackChild {
+// NewTCTrackByFolder makes a folder child for a track. parent is the track's folder. the album
+// fields come from the track's own tag album, if it has one.
+func NewTCTrackByFolder(t *TrackRow, parent *db.Folder) *TrackChild {
 	trCh := &TrackChild{
 		ID:              t.SID(),
 		ContentType:     t.MIME(),
@@ -152,24 +193,19 @@ func NewTCTrackByFolder(t *TrackRow, parent *db.Album) *TrackChild {
 		Title:           cmp.Or(t.TagTitle, t.Filename),
 		TrackNumber:     t.TagTrackNumber,
 		DiscNumber:      t.TagDiscNumber,
-		Path: filepath.Join(
-			parent.LeftPath,
-			parent.RightPath,
-			t.Filename,
-		),
-		ParentID:      parent.SID(),
-		Duration:      t.Length,
-		BitRate:       t.Bitrate,
-		IsDir:         false,
-		Type:          TypeMusic,
-		MediaType:     MediaTypeSong,
-		MusicBrainzID: t.TagBrainzID,
-		CreatedAt:     t.CreatedAt,
-		AverageRating: t.AverageRating,
-		Year:          t.TagYear,
-	}
-	if trCh.Title == "" {
-		trCh.Title = t.Filename
+		Path:            filepath.Join(parent.RelPath(), t.Filename),
+		ParentID:        parent.SID(),
+		Duration:        t.Length,
+		BitRate:         t.Bitrate,
+		IsDir:           false,
+		Type:            TypeMusic,
+		MediaType:       MediaTypeSong,
+		MusicBrainzID:   t.TagBrainzID,
+		CreatedAt:       t.CreatedAt,
+		AverageRating:   t.AverageRating,
+		Year:            t.TagYear,
+		Album:           t.TagAlbum,
+		AlbumID:         t.AlbumSID(),
 	}
 
 	switch {
@@ -179,11 +215,12 @@ func NewTCTrackByFolder(t *TrackRow, parent *db.Album) *TrackChild {
 		trCh.CoverID = parent.SID()
 	case parent.EmbeddedCoverTrackID != nil:
 		trCh.CoverID = parent.EmbeddedCoverTrackSID()
+	case t.Album != nil:
+		trCh.CoverID = albumCoverID(t.Album)
 	}
 
 	if t.Album != nil {
-		trCh.Album = t.Album.RightPath
-		trCh.AlbumID = t.Album.SID()
+		trCh.Album = t.Album.TagTitle
 	}
 	if t.TrackStar != nil {
 		trCh.Starred = &t.TrackStar.StarDate
@@ -259,45 +296,37 @@ func NewTCPodcastEpisode(pe *db.PodcastEpisode) *TrackChild {
 	return trCh
 }
 
-func NewArtistByFolder(f *AlbumRow) *Artist {
-	// the db is structured around "browse by tags", and where
-	// an album is also a folder. so we're constructing an artist
-	// from an "album" where
-	// maybe TODO: rename the Album model to Folder
+func NewArtistByFolder(f *FolderRow) *Artist {
 	a := &Artist{
 		ID:            f.SID(),
-		Name:          f.RightPath,
+		Name:          folderName(&f.Folder),
 		AlbumCount:    f.ChildCount,
 		Roles:         []string{},
 		AverageRating: f.AverageRating,
+		CoverID:       f.CoverID(),
 	}
-	if f.AlbumStar != nil {
-		a.Starred = &f.AlbumStar.StarDate
+	if f.FolderStar != nil {
+		a.Starred = &f.FolderStar.StarDate
 	}
-	if f.AlbumRating != nil {
-		a.UserRating = f.AlbumRating.Rating
-	}
-	if f.Cover != "" {
-		a.CoverID = f.SID()
-	} else if f.EmbeddedCoverTrackID != nil {
-		a.CoverID = f.EmbeddedCoverTrackSID()
+	if f.FolderRating != nil {
+		a.UserRating = f.FolderRating.Rating
 	}
 	return a
 }
 
-func NewDirectoryByFolder(f *AlbumRow, children []*TrackChild) *Directory {
+func NewDirectoryByFolder(f *FolderRow, children []*TrackChild) *Directory {
 	d := &Directory{
 		ID:            f.SID(),
-		Name:          f.RightPath,
+		Name:          folderName(&f.Folder),
 		Children:      children,
 		ParentID:      f.ParentSID(),
 		AverageRating: f.AverageRating,
 	}
-	if f.AlbumStar != nil {
-		d.Starred = &f.AlbumStar.StarDate
+	if f.FolderStar != nil {
+		d.Starred = &f.FolderStar.StarDate
 	}
-	if f.AlbumRating != nil {
-		d.UserRating = f.AlbumRating.Rating
+	if f.FolderRating != nil {
+		d.UserRating = f.FolderRating.Rating
 	}
 	return d
 }

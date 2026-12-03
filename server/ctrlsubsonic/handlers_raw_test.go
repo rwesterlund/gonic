@@ -76,3 +76,32 @@ func TestGetCoverArtSourceChanged(t *testing.T) {
 		require.Greater(t, c.B, c.R)
 	}
 }
+
+// a folder and the tag album in it give the same cover file
+func TestGetCoverArtFolderAndAlbum(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t)
+	f.contr.coverCache = cache.New(t.TempDir(), 10)
+
+	coverPath := filepath.Join(f.m.TmpDir(), "m-0", "artist-a", "album-ab", "cover.png")
+	img := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	for x := range 4 {
+		for y := range 4 {
+			img.Set(x, y, color.RGBA{G: 255, A: 255})
+		}
+	}
+	file, err := os.Create(coverPath)
+	require.NoError(t, err)
+	require.NoError(t, png.Encode(file, img))
+	require.NoError(t, file.Close())
+
+	for _, id := range []string{f.folderAB.SID().String(), f.albumAB.SID().String()} {
+		w, r := makeHTTPMock(url.Values{"id": {id}, "size": {"2"}}, f.admin)
+		require.Nil(t, f.contr.ServeGetCoverArt(w, r), id)
+		got, _, err := image.Decode(w.Body)
+		require.NoError(t, err, id)
+		c := color.RGBAModel.Convert(got.At(0, 0)).(color.RGBA)
+		require.Greater(t, c.G, c.R, id)
+	}
+}

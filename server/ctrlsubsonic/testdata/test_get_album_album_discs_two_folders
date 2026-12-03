@@ -1,0 +1,142 @@
+{
+  "subsonic-response": {
+    "status": "ok",
+    "version": "1.16.1",
+    "type": "gonic",
+    "serverVersion": "",
+    "openSubsonic": true,
+    "album": {
+      "id": "al-8",
+      "created": "2019-11-30T00:00:00Z",
+      "artistId": "ar-19",
+      "artist": "artist-s",
+      "artists": [
+        {
+          "id": "ar-19",
+          "name": "artist-s"
+        }
+      ],
+      "displayArtist": "artist-s",
+      "title": "album-discs",
+      "album": "album-discs",
+      "name": "album-discs",
+      "songCount": 2,
+      "duration": 200,
+      "playCount": 0,
+      "played": "",
+      "genre": "Rock",
+      "genres": [
+        {
+          "name": "Rock"
+        }
+      ],
+      "year": 2012,
+      "song": [
+        {
+          "id": "tr-12",
+          "album": "album-discs",
+          "albumId": "al-8",
+          "artist": "artist-s",
+          "artistId": "ar-19",
+          "artists": [
+            {
+              "id": "ar-19",
+              "name": "artist-s"
+            }
+          ],
+          "displayArtist": "artist-s",
+          "albumArtists": [
+            {
+              "id": "ar-19",
+              "name": "artist-s"
+            }
+          ],
+          "displayAlbumArtist": "artist-s",
+          "contributors": [],
+          "displayComposer": "",
+          "bitRate": 100,
+          "contentType": "audio/flac",
+          "created": "2019-11-30T00:00:00Z",
+          "duration": 100,
+          "genre": "Rock",
+          "genres": [
+            {
+              "name": "Rock"
+            }
+          ],
+          "isDir": false,
+          "isVideo": false,
+          "parent": "al-8",
+          "path": "artist-s/album-discs/CD1/track-0.flac",
+          "suffix": "flac",
+          "title": "disc-track-1",
+          "track": 1,
+          "discNumber": 1,
+          "type": "music",
+          "mediaType": "song",
+          "year": 2012,
+          "musicBrainzId": "",
+          "isrc": [],
+          "replayGain": null,
+          "played": ""
+        },
+        {
+          "id": "tr-13",
+          "album": "album-discs",
+          "albumId": "al-8",
+          "artist": "artist-s",
+          "artistId": "ar-19",
+          "artists": [
+            {
+              "id": "ar-19",
+              "name": "artist-s"
+            }
+          ],
+          "displayArtist": "artist-s",
+          "albumArtists": [
+            {
+              "id": "ar-19",
+              "name": "artist-s"
+            }
+          ],
+          "displayAlbumArtist": "artist-s",
+          "contributors": [],
+          "displayComposer": "",
+          "bitRate": 100,
+          "contentType": "audio/flac",
+          "created": "2019-11-30T00:00:00Z",
+          "duration": 100,
+          "genre": "Rock",
+          "genres": [
+            {
+              "name": "Rock"
+            }
+          ],
+          "isDir": false,
+          "isVideo": false,
+          "parent": "al-8",
+          "path": "artist-s/album-discs/CD2/track-0.flac",
+          "suffix": "flac",
+          "title": "disc-track-2",
+          "track": 1,
+          "discNumber": 2,
+          "type": "music",
+          "mediaType": "song",
+          "year": 2012,
+          "musicBrainzId": "",
+          "isrc": [],
+          "replayGain": null,
+          "played": ""
+        }
+      ],
+      "isCompilation": false,
+      "releaseTypes": [
+        "Album"
+      ],
+      "recordLabels": [],
+      "discTitles": [],
+      "musicBrainzId": "",
+      "version": "Deluxe Edition"
+    }
+  }
+}

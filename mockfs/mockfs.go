@@ -101,6 +101,9 @@ func (m *MockFS) ScanAndCleanErr() (*scanner.State, error) {
 
 func (m *MockFS) ResetDates() {
 	t := time.Date(2020, 0, 0, 0, 0, 0, 0, time.UTC)
+	if err := m.db.Model(db.Folder{}).Updates(db.Folder{CreatedAt: t, UpdatedAt: t, ModifiedAt: t}).Error; err != nil {
+		m.t.Fatalf("reset folder times: %v", err)
+	}
 	if err := m.db.Model(db.Album{}).Updates(db.Album{CreatedAt: t, UpdatedAt: t, ModifiedAt: t}).Error; err != nil {
 		m.t.Fatalf("reset album times: %v", err)
 	}
@@ -210,6 +213,20 @@ func (m *MockFS) LogItems() {
 	m.t.Logf("total %d", items)
 }
 
+func (m *MockFS) LogFolders() {
+	var folders []*db.Folder
+	if err := m.db.Find(&folders).Error; err != nil {
+		m.t.Fatalf("error logging items: %v", err)
+	}
+
+	m.t.Logf("\nfolders")
+	for _, folder := range folders {
+		m.t.Logf("id %-3d root %-3s lr %-15s %-10s pid %-3d cov %-10s",
+			folder.ID, folder.RootDir, folder.LeftPath, folder.RightPath, folder.ParentID, folder.Cover)
+	}
+	m.t.Logf("total %d", len(folders))
+}
+
 func (m *MockFS) LogAlbums() {
 	var albums []*db.Album
 	if err := m.db.Find(&albums).Error; err != nil {
@@ -218,8 +235,8 @@ func (m *MockFS) LogAlbums() {
 
 	m.t.Logf("\nalbums")
 	for _, album := range albums {
-		m.t.Logf("id %-3d root %-3s lr %-15s %-10s pid %-3d cov %-10s",
-			album.ID, album.RootDir, album.LeftPath, album.RightPath, album.ParentID, album.Cover)
+		m.t.Logf("id %-3d key %-30q title %-15s artist %-15s cov %-10s",
+			album.ID, album.GroupKey, album.TagTitle, album.TagAlbumArtist, album.Cover)
 	}
 	m.t.Logf("total %d", len(albums))
 }
@@ -245,8 +262,12 @@ func (m *MockFS) LogTracks() {
 
 	m.t.Logf("\ntracks")
 	for _, track := range tracks {
-		m.t.Logf("id %-3d aid %-3d filename %-10s tagtitle %-10s",
-			track.ID, track.AlbumID, track.Filename, track.TagTitle)
+		var albumID int
+		if track.AlbumID != nil {
+			albumID = *track.AlbumID
+		}
+		m.t.Logf("id %-3d fid %-3d aid %-3d filename %-10s tagtitle %-10s",
+			track.ID, track.FolderID, albumID, track.Filename, track.TagTitle)
 	}
 	m.t.Logf("total %d", len(tracks))
 }
@@ -334,8 +355,9 @@ func (m *tagReader) Read(absPath string) (tags.Properties, map[string][]string, 
 	}
 
 	props := tags.Properties{
-		Length:  p.Length,
-		Bitrate: p.Bitrate,
+		Length:   p.Length,
+		Bitrate:  p.Bitrate,
+		HasCover: p.HasCover,
 	}
 	return props, p.Tags, nil
 }
@@ -345,10 +367,11 @@ func (m *tagReader) ReadCover(absPath string) ([]byte, error) {
 }
 
 type TagInfo struct {
-	Tags    map[string][]string
-	Length  time.Duration
-	Bitrate uint
-	Error   error
+	Tags     map[string][]string
+	Length   time.Duration
+	Bitrate  uint
+	HasCover bool // an embedded cover
+	Error    error
 }
 
 func match(pattern, name string) bool {

@@ -81,11 +81,8 @@ func (s *Scanner) ScanAndClean(opts ScanOptions) (*State, error) {
 	defer s.StopScanning()
 
 	start := time.Now()
-	st := &State{
-		seenTracks: map[int]struct{}{},
-		seenAlbums: map[int]struct{}{},
-		isFull:     opts.IsFull,
-	}
+	st := newState()
+	st.isFull = opts.IsFull
 
 	log.Println("starting scan")
 	defer func() {
@@ -105,11 +102,14 @@ func (s *Scanner) ScanAndClean(opts ScanOptions) (*State, error) {
 	if err := s.cleanTracks(st); err != nil {
 		return nil, fmt.Errorf("clean tracks: %w", err)
 	}
+	if err := s.cleanFolders(st); err != nil {
+		return nil, fmt.Errorf("clean folders: %w", err)
+	}
+	if err := s.refreshAlbums(st); err != nil {
+		return nil, fmt.Errorf("refresh albums: %w", err)
+	}
 	if err := s.cleanAlbums(st); err != nil {
 		return nil, fmt.Errorf("clean albums: %w", err)
-	}
-	if err := s.cleanAlbumMetadata(); err != nil {
-		return nil, fmt.Errorf("clean album metadata: %w", err)
 	}
 	if err := s.cleanArtists(st); err != nil {
 		return nil, fmt.Errorf("clean artists: %w", err)
@@ -165,11 +165,8 @@ func (s *Scanner) ExecuteWatch(ctx context.Context) error {
 			if !s.StartScanning() {
 				break
 			}
+			st := newState()
 			for absPath := range batchSeen {
-				st := &State{
-					seenTracks: map[int]struct{}{},
-					seenAlbums: map[int]struct{}{},
-				}
 				err := filepath.WalkDir(absPath, func(absPath string, d fs.DirEntry, err error) error {
 					return watchCallback(watcher, absPath, d, err)
 				})
@@ -184,6 +181,9 @@ func (s *Scanner) ExecuteWatch(ctx context.Context) error {
 					log.Printf("error walking: %v", err)
 					continue
 				}
+			}
+			if err := s.refreshAlbums(st); err != nil {
+				log.Printf("error refreshing albums: %v", err)
 			}
 			s.StopScanning()
 			clear(batchSeen)
@@ -280,9 +280,7 @@ func (s *Scanner) scanCallback(st *State, absPath string, d fs.DirEntry, err err
 
 func (s *Scanner) scanDir(st *State, absPath string) error {
 	musicDir, relPath := musicDirRelative(s.musicDirs, absPath)
-	if musicDir == absPath {
-		return nil
-	}
+	isRoot := musicDir == absPath
 
 	items, err := os.ReadDir(absPath)
 	if err != nil {
@@ -316,28 +314,43 @@ func (s *Scanner) scanDir(st *State, absPath string) error {
 		}
 	}
 
-	pdir, pbasename := filepath.Split(filepath.Dir(relPath))
-	var parent db.Album
-	if err := s.db.Where("root_dir=? AND left_path=? AND right_path=?", musicDir, pdir, pbasename).Attrs(db.Album{RootDir: musicDir, LeftPath: pdir, RightPath: pbasename}).FirstOrCreate(&parent).Error; err != nil {
-		return fmt.Errorf("first or create parent: %w", err)
+	// the music path itself is the root folder, with a right path of "." and no parent
+	var parent *db.Folder
+	if !isRoot {
+		pdir, pbasename := filepath.Split(filepath.Dir(relPath))
+		parent = &db.Folder{}
+		if err := s.db.Where("root_dir=? AND left_path=? AND right_path=?", musicDir, pdir, pbasename).Attrs(db.Folder{RootDir: musicDir, LeftPath: pdir, RightPath: pbasename}).FirstOrCreate(parent).Error; err != nil {
+			return fmt.Errorf("first or create parent: %w", err)
+		}
+		st.seenFolders[parent.ID] = struct{}{}
 	}
-
-	st.seenAlbums[parent.ID] = struct{}{}
 
 	dir, basename := filepath.Split(relPath)
-	var album db.Album
-	if err := populateAlbumBasics(s.db, musicDir, &parent, &album, dir, basename, cover); err != nil {
-		return fmt.Errorf("populate album basics: %w", err)
+	var folder db.Folder
+	coverChanged, err := populateFolderBasics(s.db, musicDir, parent, &folder, dir, basename, cover)
+	if err != nil {
+		return fmt.Errorf("populate folder basics: %w", err)
 	}
 
-	st.seenAlbums[album.ID] = struct{}{}
+	st.seenFolders[folder.ID] = struct{}{}
+
+	// albums with tracks here may take their cover from this folder
+	if coverChanged {
+		var albumIDs []int
+		if err := s.db.Model(db.Track{}).Where("folder_id=? AND album_id IS NOT NULL", folder.ID).Pluck("DISTINCT album_id", &albumIDs).Error; err != nil {
+			return fmt.Errorf("find albums in folder: %w", err)
+		}
+		for _, id := range albumIDs {
+			st.dirtyAlbums[id] = struct{}{}
+		}
+	}
 
 	if len(trackPaths) == 0 {
 		return nil
 	}
 
 	var tracks []*db.Track
-	if err := s.db.Where("album_id=? AND filename IN (?)", album.ID, trackPaths).Find(&tracks).Error; err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+	if err := s.db.Where("folder_id=? AND filename IN (?)", folder.ID, trackPaths).Find(&tracks).Error; err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		return fmt.Errorf("query track: %w", err)
 	}
 
@@ -348,7 +361,6 @@ func (s *Scanner) scanDir(st *State, absPath string) error {
 	}
 
 	type trackUpdate struct {
-		i        int
 		basename string
 		absPath  string
 		track    *db.Track
@@ -358,8 +370,8 @@ func (s *Scanner) scanDir(st *State, absPath string) error {
 
 	sort.Strings(trackPaths)
 
-	for i, basename := range trackPaths {
-		absPath := filepath.Join(musicDir, relPath, basename)
+	for _, basename := range trackPaths {
+		absPath := filepath.Join(absPath, basename)
 
 		timeSpec, err := times.Stat(absPath)
 		if err != nil {
@@ -371,7 +383,6 @@ func (s *Scanner) scanDir(st *State, absPath string) error {
 
 		if st.isFull || track == nil || timeSpec.ModTime().After(track.UpdatedAt) {
 			trackUpdates = append(trackUpdates, trackUpdate{
-				i:        i,
 				basename: basename,
 				absPath:  absPath,
 				track:    track,
@@ -387,21 +398,18 @@ func (s *Scanner) scanDir(st *State, absPath string) error {
 	// read tags outside the transaction to avoid holding db locks during disk i/o
 	type trackTagData struct {
 		trackUpdate
-		first   bool
 		trprops tags.Properties
 		trags   tags.Tags
 	}
 	tagData := make([]trackTagData, 0, len(trackUpdates))
-	var numUnreadable int
 	for _, t := range trackUpdates {
 		trprops, trags, err := s.tagReader.Read(t.absPath)
 		if err != nil {
 			// skip broken track, but continue with the rest of the directory
 			st.errs = append(st.errs, fmt.Errorf("read %q: %w: %w", t.absPath, err, ErrReadingTags))
-			numUnreadable++
 			continue
 		}
-		tagData = append(tagData, trackTagData{trackUpdate: t, first: t.i == numUnreadable, trprops: trprops, trags: trags})
+		tagData = append(tagData, trackTagData{trackUpdate: t, trprops: trprops, trags: trags})
 	}
 
 	if len(tagData) == 0 {
@@ -409,29 +417,20 @@ func (s *Scanner) scanDir(st *State, absPath string) error {
 	}
 
 	return s.db.Transaction(func(tx *db.DB) error {
-		var discTitles = map[int]string{}
 		for _, t := range tagData {
-			if err := s.populateTrackAndArtists(tx, st, t.first, &album, t.track, t.timeSpec, t.trprops, t.trags, t.basename, t.absPath); err != nil {
+			if err := s.populateTrackAndArtists(tx, st, &folder, t.track, t.timeSpec, t.trprops, t.trags, t.basename, t.absPath); err != nil {
 				return fmt.Errorf("populate track %q: %w", t.basename, err)
 			}
-
-			discNum := cmp.Or(tags.ParseInt(normtag.Get(t.trags, normtag.DiscNumber)), 1)
-			discSubtitle := normtag.Get(t.trags, "DISCSUBTITLE")
-
-			if _, exists := discTitles[discNum]; !exists && discSubtitle != "" {
-				discTitles[discNum] = discSubtitle
-			}
 		}
-
-		if err := populateAlbumDiscTitles(tx, &album, discTitles); err != nil {
-			return fmt.Errorf("populate disc titles: %w", err)
+		if err := populateFolderEmbeddedCover(tx, s.scanEmbeddedCover, &folder); err != nil {
+			return fmt.Errorf("populate embedded cover: %w", err)
 		}
 		return nil
 	})
 }
 
 //nolint:gocyclo
-func (s *Scanner) populateTrackAndArtists(tx *db.DB, st *State, first bool, album *db.Album, track *db.Track, timeSpec times.Timespec, trprops tags.Properties, trags tags.Tags, basename, absPath string) error {
+func (s *Scanner) populateTrackAndArtists(tx *db.DB, st *State, folder *db.Folder, track *db.Track, timeSpec times.Timespec, trprops tags.Properties, trags tags.Tags, basename, absPath string) error {
 	genreNames := tags.ReadValues(trags, tags.Genre, s.multiValueSettings[tags.Genre])
 	genreIDs, err := populateGenres(tx, genreNames)
 	if err != nil {
@@ -467,7 +466,12 @@ func (s *Scanner) populateTrackAndArtists(tx *db.DB, st *State, first bool, albu
 		createTime = timeSpec.BirthTime()
 	}
 
+	albumTags := readAlbumTags(trags)
+
 	albumArtistEntries := tags.ReadCredits(trags, tags.AlbumArtist, s.multiValueSettings[tags.AlbumArtist])
+	if albumTags.variousArtists {
+		albumArtistEntries = []tags.Credited{{Value: variousArtists}}
+	}
 	trackArtistEntries := tags.ReadCredits(trags, tags.Artist, s.multiValueSettings[tags.Artist])
 
 	contributorEntries := make([][]tags.Credited, 0, len(trackContributorRoles))
@@ -486,35 +490,8 @@ func (s *Scanner) populateTrackAndArtists(tx *db.DB, st *State, first bool, albu
 		}
 	}
 
-	// metadata for the album table comes only from the first track's tags
-	if first {
-		if err := tx.Where("album_id=?", album.ID).Delete(db.AlbumCredit{}).Error; err != nil {
-			return fmt.Errorf("delete album credits: %w", err)
-		}
-
-		var albumArtists []artistRef
-		for _, e := range albumArtistEntries {
-			artist, err := populateArtist(tx, e.Value, cmp.Or(e.MusicBrainzID, artistMusicBrainzID[e.Value]))
-			if err != nil {
-				return fmt.Errorf("populate album artist: %w", err)
-			}
-			albumArtists = append(albumArtists, artistRef{id: artist.ID, credit: e.ValueCredit})
-		}
-		if err := populateAlbumCredits(tx, album, db.RoleAlbumArtist, albumArtists); err != nil {
-			return fmt.Errorf("populate album credits: %w", err)
-		}
-
-		if err := populateAlbum(tx, album, trags, modTime, createTime); err != nil {
-			return fmt.Errorf("populate album: %w", err)
-		}
-
-		if err := populateAlbumGenres(tx, album, genreIDs, inheritedGenreIDs); err != nil {
-			return fmt.Errorf("populate album genres: %w", err)
-		}
-
-		if err := populateAlbumLabels(tx, album, normtag.Values(trags, normtag.Label)); err != nil {
-			return fmt.Errorf("populate album labels: %w", err)
-		}
+	if err := populateFolderTimes(tx, folder, modTime, createTime); err != nil {
+		return fmt.Errorf("populate folder times: %w", err)
 	}
 
 	stat, err := os.Stat(absPath)
@@ -526,7 +503,19 @@ func (s *Scanner) populateTrackAndArtists(tx *db.DB, st *State, first bool, albu
 		track = &db.Track{}
 	}
 
-	if err := populateTrack(tx, s.scanEmbeddedCover, album, track, trprops, trags, basename, int(stat.Size()), createTime); err != nil {
+	// the track's previous album needs its aggregates recomputed too, in case the track moved
+	if track.AlbumID != nil {
+		st.dirtyAlbums[*track.AlbumID] = struct{}{}
+	}
+	albumID, err := populateAlbumForTags(tx, albumTags)
+	if err != nil {
+		return fmt.Errorf("populate album: %w", err)
+	}
+	if albumID != nil {
+		st.dirtyAlbums[*albumID] = struct{}{}
+	}
+
+	if err := populateTrack(tx, s.scanEmbeddedCover, folder, albumID, albumTags, track, trprops, trags, basename, int(stat.Size()), createTime); err != nil {
 		return fmt.Errorf("process %q: %w", basename, err)
 	}
 	if err := populateTrackGenres(tx, track, genreIDs, inheritedGenreIDs); err != nil {
@@ -538,8 +527,25 @@ func (s *Scanner) populateTrackAndArtists(tx *db.DB, st *State, first bool, albu
 		return fmt.Errorf("populate track ISRCs: %w", err)
 	}
 
+	if err := populateTrackLabels(tx, track, normtag.Values(trags, normtag.Label)); err != nil {
+		return fmt.Errorf("populate track labels: %w", err)
+	}
+
 	if err := tx.Where("track_id=?", track.ID).Delete(db.TrackCredit{}).Error; err != nil {
 		return fmt.Errorf("delete track credits: %w", err)
+	}
+
+	// the album artists are stored per track, and the album's credits are aggregated from them
+	var albumArtists []artistRef
+	for _, e := range albumArtistEntries {
+		artist, err := populateArtist(tx, e.Value, cmp.Or(e.MusicBrainzID, artistMusicBrainzID[e.Value]))
+		if err != nil {
+			return fmt.Errorf("populate album artist: %w", err)
+		}
+		albumArtists = append(albumArtists, artistRef{id: artist.ID, credit: e.ValueCredit})
+	}
+	if err := populateTrackCredits(tx, track, db.RoleAlbumArtist, albumArtists); err != nil {
+		return fmt.Errorf("populate track album artist credits: %w", err)
 	}
 
 	var trackArtists []artistRef
@@ -568,95 +574,107 @@ func (s *Scanner) populateTrackAndArtists(tx *db.DB, st *State, first bool, albu
 		return fmt.Errorf("insert bulk track contributor credits: %w", err)
 	}
 
-	// possible album level embedded covers come only from the first track
-	if first {
-		if err := populateAlbumEmbeddedCover(tx, s.scanEmbeddedCover, album, track, trprops); err != nil {
-			return fmt.Errorf("populate embedded cover: %w", err)
-		}
-	}
-
 	st.seenTracks[track.ID] = struct{}{}
 	st.seenTracksNew++
 
 	return nil
 }
 
-func populateAlbumEmbeddedCover(tx *db.DB, scanEmbeddedCover bool, album *db.Album, track *db.Track, trprops tags.Properties) error {
+// populateFolderEmbeddedCover points the folder at its first track with an embedded cover.
+func populateFolderEmbeddedCover(tx *db.DB, scanEmbeddedCover bool, folder *db.Folder) error {
 	var trackID int
-	if scanEmbeddedCover && trprops.HasCover {
-		trackID = track.ID
+	if scanEmbeddedCover {
+		var ids []int
+		if err := tx.Model(db.Track{}).Where("folder_id=? AND has_embedded_cover", folder.ID).Order("filename").Limit(1).Pluck("id", &ids).Error; err != nil {
+			return fmt.Errorf("find track with embedded cover: %w", err)
+		}
+		if len(ids) > 0 {
+			trackID = ids[0]
+		}
 	}
 	var prevTrackID int
-	if album.EmbeddedCoverTrackID != nil {
-		prevTrackID = *album.EmbeddedCoverTrackID
+	if folder.EmbeddedCoverTrackID != nil {
+		prevTrackID = *folder.EmbeddedCoverTrackID
 	}
 	if prevTrackID == trackID {
 		return nil
 	}
 
-	album.EmbeddedCoverTrackID = nil
+	folder.EmbeddedCoverTrackID = nil
 	if trackID > 0 {
-		album.EmbeddedCoverTrackID = &trackID
+		folder.EmbeddedCoverTrackID = &trackID
 	}
-	if err := tx.Save(album).Error; err != nil {
-		return fmt.Errorf("saving album for embedded cover track id: %w", err)
-	}
-	return nil
-}
-
-func populateAlbum(tx *db.DB, album *db.Album, trags map[string][]string, modTime, createTime time.Time) error {
-	album.TagTitle, _ = tags.Read(trags, tags.AlbumTitle)
-	album.TagTitleUDec = decoded(album.TagTitle)
-	album.TagAlbumArtist, album.TagAlbumArtistCredit = tags.Read(trags, tags.AlbumArtist)
-	album.TagBrainzID = normtag.Get(trags, normtag.MusicBrainzReleaseID)
-	album.TagYear = 0
-	if v, _ := tags.Read(trags, tags.Year); v != "" {
-		album.TagYear = tags.ParseDate(v).Year()
-	}
-	album.TagCompilation = tags.ParseBool(normtag.Get(trags, normtag.Compilation))
-	album.TagReleaseType = strings.Join(normtag.Values(trags, normtag.ReleaseType), ", ")
-	album.TagVersion = normtag.Get(trags, normtag.MusicBrainzAlbumComment)
-
-	album.ModifiedAt = modTime
-	if album.CreatedAt.After(createTime) {
-		album.CreatedAt = createTime // reset created at to match filesytem for new albums
-	}
-
-	if err := tx.Save(album).Error; err != nil {
-		return fmt.Errorf("saving album: %w", err)
+	if err := tx.Model(folder).UpdateColumn("embedded_cover_track_id", folder.EmbeddedCoverTrackID).Error; err != nil {
+		return fmt.Errorf("saving folder embedded cover track id: %w", err)
 	}
 	return nil
 }
 
-func populateAlbumBasics(tx *db.DB, musicDir string, parent, album *db.Album, dir, basename string, cover string) error {
-	if err := tx.Where("root_dir=? AND left_path=? AND right_path=?", musicDir, dir, basename).First(album).Error; err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
-		return fmt.Errorf("find album: %w", err)
+// populateFolderTimes takes the folder's modified time from its newest track file, and its
+// created time from its oldest.
+func populateFolderTimes(tx *db.DB, folder *db.Folder, modTime, createTime time.Time) error {
+	changes := map[string]any{}
+	if modTime.After(folder.ModifiedAt) {
+		folder.ModifiedAt = modTime
+		changes["modified_at"] = modTime
+	}
+	if folder.CreatedAt.After(createTime) {
+		folder.CreatedAt = createTime // reset created at to match filesytem for new folders
+		changes["created_at"] = createTime
+	}
+	if len(changes) == 0 {
+		return nil
+	}
+	if err := tx.Model(folder).UpdateColumns(changes).Error; err != nil {
+		return fmt.Errorf("saving folder: %w", err)
+	}
+	return nil
+}
+
+// populateFolderBasics finds or creates the folder, and reports whether an existing folder's cover
+// changed.
+func populateFolderBasics(tx *db.DB, musicDir string, parent, folder *db.Folder, dir, basename string, cover string) (coverChanged bool, err error) {
+	if err := tx.Where("root_dir=? AND left_path=? AND right_path=?", musicDir, dir, basename).First(folder).Error; err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		return false, fmt.Errorf("find folder: %w", err)
+	}
+
+	var parentID int
+	if parent != nil {
+		parentID = parent.ID
 	}
 
 	// see if we can save ourselves from an extra write if it's found and nothing has changed
-	if album.ID != 0 && album.Cover == cover && album.ParentID == parent.ID {
-		return nil
+	if folder.ID != 0 && folder.Cover == cover && folder.ParentID == parentID {
+		return false, nil
+	}
+	coverChanged = folder.ID != 0 && folder.Cover != cover
+
+	folder.RootDir = musicDir
+	folder.LeftPath = dir
+	folder.RightPath = basename
+	folder.Cover = cover
+	folder.RightPathUDec = decoded(basename)
+	folder.ParentID = parentID
+
+	if err := tx.Save(folder).Error; err != nil {
+		return false, fmt.Errorf("saving folder: %w", err)
+	}
+	if parentID == 0 && folder.ID != 0 {
+		// gorm writes the zero value, but a root folder's parent is NULL
+		if err := tx.Model(folder).UpdateColumn("parent_id", gorm.Expr("NULL")).Error; err != nil {
+			return false, fmt.Errorf("clear root folder parent: %w", err)
+		}
 	}
 
-	album.RootDir = musicDir
-	album.LeftPath = dir
-	album.RightPath = basename
-	album.Cover = cover
-	album.RightPathUDec = decoded(basename)
-	album.ParentID = parent.ID
-
-	if err := tx.Save(album).Error; err != nil {
-		return fmt.Errorf("saving album: %w", err)
-	}
-
-	return nil
+	return coverChanged, nil
 }
 
-func populateTrack(tx *db.DB, scanEmbeddedCover bool, album *db.Album, track *db.Track, trprops tags.Properties, trags map[string][]string, basename string, size int, createTime time.Time) error {
+func populateTrack(tx *db.DB, scanEmbeddedCover bool, folder *db.Folder, albumID *int, albumTags albumTags, track *db.Track, trprops tags.Properties, trags map[string][]string, basename string, size int, createTime time.Time) error {
 	track.Filename = basename
 	track.FilenameUDec = decoded(basename)
 	track.Size = size
-	track.AlbumID = album.ID
+	track.FolderID = folder.ID
+	track.AlbumID = albumID
 	track.TagLyrics = normtag.Get(trags, normtag.Lyrics)
 
 	if track.CreatedAt.IsZero() || track.CreatedAt.After(createTime) {
@@ -674,6 +692,14 @@ func populateTrack(tx *db.DB, scanEmbeddedCover bool, album *db.Album, track *db
 	if v, _ := tags.Read(trags, tags.Year); v != "" {
 		track.TagYear = tags.ParseDate(v).Year()
 	}
+
+	track.TagAlbum = albumTags.title
+	track.TagAlbumArtist, track.TagAlbumArtistCredit = albumTags.artist, albumTags.artistCredit
+	track.TagAlbumBrainzID = albumTags.brainzID
+	track.TagCompilation = albumTags.compilation
+	track.TagReleaseType = strings.Join(normtag.Values(trags, normtag.ReleaseType), ", ")
+	track.TagAlbumVersion = normtag.Get(trags, normtag.MusicBrainzAlbumComment)
+	track.TagDiscSubtitle = normtag.Get(trags, "DISCSUBTITLE")
 
 	track.ReplayGainTrackGain = tags.ParseDB(normtag.Get(trags, normtag.ReplayGainTrackGain))
 	track.ReplayGainTrackPeak = tags.ParseFloat(normtag.Get(trags, normtag.ReplayGainTrackPeak))
@@ -788,9 +814,9 @@ func populateTrackISRCs(tx *db.DB, track *db.Track, isrcs []string) error {
 	return nil
 }
 
-func populateAlbumLabels(tx *db.DB, album *db.Album, labels []string) error {
-	if err := tx.Where("album_id=?", album.ID).Delete(db.AlbumLabel{}).Error; err != nil {
-		return fmt.Errorf("delete old album labels: %w", err)
+func populateTrackLabels(tx *db.DB, track *db.Track, labels []string) error {
+	if err := tx.Where("track_id=?", track.ID).Delete(db.TrackLabel{}).Error; err != nil {
+		return fmt.Errorf("delete old track labels: %w", err)
 	}
 
 	seen := map[string]struct{}{}
@@ -806,19 +832,8 @@ func populateAlbumLabels(tx *db.DB, album *db.Album, labels []string) error {
 		seen[l] = struct{}{}
 		rows = append(rows, []any{l})
 	}
-	if err := tx.InsertBulkLeftManyRows("album_labels", []string{"album_id", "label"}, album.ID, rows); err != nil {
-		return fmt.Errorf("insert bulk album labels: %w", err)
-	}
-	return nil
-}
-
-func populateAlbumGenres(tx *db.DB, album *db.Album, directIDs, inheritedIDs []int) error {
-	if err := tx.Where("album_id=?", album.ID).Delete(db.AlbumGenre{}).Error; err != nil {
-		return fmt.Errorf("delete old album genre records: %w", err)
-	}
-	rows := genreRows(directIDs, inheritedIDs)
-	if err := tx.InsertBulkLeftManyRows("album_genres", []string{"album_id", "genre_id", "inherited"}, album.ID, rows); err != nil {
-		return fmt.Errorf("insert album genres: %w", err)
+	if err := tx.InsertBulkLeftManyRows("track_labels", []string{"track_id", "label"}, track.ID, rows); err != nil {
+		return fmt.Errorf("insert bulk track labels: %w", err)
 	}
 	return nil
 }
@@ -841,35 +856,6 @@ func genreRows(directIDs, inheritedIDs []int) [][]any {
 		rows = append(rows, []any{id, true})
 	}
 	return rows
-}
-
-func populateAlbumDiscTitles(tx *db.DB, album *db.Album, discTitles map[int]string) error {
-	if err := tx.Where("album_id=?", album.ID).Delete(db.AlbumDiscTitle{}).Error; err != nil {
-		return fmt.Errorf("delete old album disc titles: %w", err)
-	}
-
-	for discNum, title := range discTitles {
-		discTitle := db.AlbumDiscTitle{
-			AlbumID:    album.ID,
-			DiscNumber: discNum,
-			Title:      title,
-		}
-		if err := tx.Create(&discTitle).Error; err != nil {
-			return fmt.Errorf("create disc title: %w", err)
-		}
-	}
-	return nil
-}
-
-func populateAlbumCredits(tx *db.DB, album *db.Album, role string, refs []artistRef) error {
-	rows := make([][]any, len(refs))
-	for i, r := range refs {
-		rows[i] = []any{r.id, role, r.credit}
-	}
-	if err := tx.InsertBulkLeftManyRows("album_credits", []string{"album_id", "artist_id", "role", "credited_as"}, album.ID, rows); err != nil {
-		return fmt.Errorf("insert bulk album credits: %w", err)
-	}
-	return nil
 }
 
 func populateTrackCredits(tx *db.DB, track *db.Track, role string, refs []artistRef) error {
@@ -919,88 +905,52 @@ func (s *Scanner) cleanTracks(st *State) error {
 		}
 	}
 	return s.db.TransactionChunked(st.tracksMissing, func(tx *db.DB, chunk []int64) error {
+		var albumIDs []int
+		if err := tx.Model(db.Track{}).Where("id IN (?) AND album_id IS NOT NULL", chunk).Pluck("DISTINCT album_id", &albumIDs).Error; err != nil {
+			return fmt.Errorf("find albums of removed tracks: %w", err)
+		}
+		for _, id := range albumIDs {
+			st.dirtyAlbums[id] = struct{}{}
+		}
 		return tx.Where(chunk).Delete(&db.Track{}).Error
 	})
 }
 
-func (s *Scanner) cleanAlbums(st *State) error {
+func (s *Scanner) cleanFolders(st *State) error {
 	start := time.Now()
-	defer func() { log.Printf("finished clean albums in %s, %d removed", durSince(start), st.AlbumsMissing()) }()
+	defer func() { log.Printf("finished clean folders in %s, %d removed", durSince(start), st.FoldersMissing()) }()
 
 	var all []int
 	err := s.db.
-		Model(&db.Album{}).
+		Model(&db.Folder{}).
 		Pluck("id", &all).
 		Error
 	if err != nil {
 		return fmt.Errorf("plucking ids: %w", err)
 	}
 	for _, a := range all {
-		if _, ok := st.seenAlbums[a]; !ok {
-			st.albumsMissing = append(st.albumsMissing, int64(a))
+		if _, ok := st.seenFolders[a]; !ok {
+			st.foldersMissing = append(st.foldersMissing, int64(a))
 		}
 	}
-	return s.db.TransactionChunked(st.albumsMissing, func(tx *db.DB, chunk []int64) error {
-		return tx.Where(chunk).Delete(&db.Album{}).Error
+	return s.db.TransactionChunked(st.foldersMissing, func(tx *db.DB, chunk []int64) error {
+		return tx.Where(chunk).Delete(&db.Folder{}).Error
 	})
 }
 
-func (s *Scanner) cleanAlbumMetadata() error {
-	var numModified int
-
+// cleanAlbums removes albums without tracks. refreshAlbums already removes the ones it knows
+// about, this catches any it doesn't.
+func (s *Scanner) cleanAlbums(st *State) error {
 	start := time.Now()
-	defer func() { log.Printf("finished clean album metadata in %s, %d modified", durSince(start), numModified) }()
-
-	subTracks := s.db.Model(db.Track{}).Select("DISTINCT album_id").SubQuery()
-
-	var emptyAlbumIDs []int
-	err := s.db.
-		Model(db.Album{}).
-		Where("id NOT IN ?", subTracks).
-		Where("tag_title != '' OR tag_album_artist != ''").
-		Pluck("id", &emptyAlbumIDs).
-		Error
-	if err != nil {
-		return fmt.Errorf("finding empty albums: %w", err)
-	}
-	if len(emptyAlbumIDs) == 0 {
-		return nil
-	}
-
-	numModified = len(emptyAlbumIDs)
-
-	if err := s.db.Where("album_id IN (?)", emptyAlbumIDs).Delete(db.AlbumCredit{}).Error; err != nil {
-		return err
-	}
-	if err := s.db.Where("album_id IN (?)", emptyAlbumIDs).Delete(db.AlbumGenre{}).Error; err != nil {
-		return err
-	}
-	if err := s.db.Where("album_id IN (?)", emptyAlbumIDs).Delete(db.AlbumDiscTitle{}).Error; err != nil {
-		return err
-	}
-	if err := s.db.Where("album_id IN (?)", emptyAlbumIDs).Delete(db.AlbumLabel{}).Error; err != nil {
-		return err
-	}
+	defer func() { log.Printf("finished clean albums in %s, %d removed", durSince(start), st.AlbumsMissing()) }()
 
 	q := s.db.
-		Model(&db.Album{}).
-		Where("id IN (?)", emptyAlbumIDs).
-		Updates(map[string]any{
-			"tag_title":               "",
-			"tag_title_u_dec":         "",
-			"tag_album_artist":        "",
-			"tag_year":                0,
-			"tag_brainz_id":           "",
-			"tag_compilation":         0,
-			"tag_release_type":        "",
-			"embedded_cover_track_id": nil,
-		})
+		Where("NOT EXISTS (SELECT 1 FROM tracks WHERE tracks.album_id=albums.id)").
+		Delete(db.Album{})
 	if err := q.Error; err != nil {
-		return err
+		return fmt.Errorf("delete albums without tracks: %w", err)
 	}
-
-	numModified = int(q.RowsAffected)
-
+	st.albumsMissing += int(q.RowsAffected)
 	return nil
 }
 
@@ -1123,22 +1073,36 @@ type State struct {
 	isFull bool
 
 	seenTracks    map[int]struct{}
-	seenAlbums    map[int]struct{}
+	seenFolders   map[int]struct{}
 	seenTracksNew int
+	// albums with tracks that were added, changed, moved, or removed, see refreshAlbums
+	dirtyAlbums map[int]struct{}
 
 	tracksMissing    []int64
-	albumsMissing    []int64
+	foldersMissing   []int64
+	albumsMissing    int
+	albumsRefreshed  int
 	artistsMissing   int
 	genresMissing    int
 	bookmarksRemoved int
 }
 
+func newState() *State {
+	return &State{
+		seenTracks:  map[int]struct{}{},
+		seenFolders: map[int]struct{}{},
+		dirtyAlbums: map[int]struct{}{},
+	}
+}
+
 func (s *State) SeenTracks() int    { return len(s.seenTracks) }
-func (s *State) SeenAlbums() int    { return len(s.seenAlbums) }
+func (s *State) SeenFolders() int   { return len(s.seenFolders) }
 func (s *State) SeenTracksNew() int { return s.seenTracksNew }
 
 func (s *State) TracksMissing() int    { return len(s.tracksMissing) }
-func (s *State) AlbumsMissing() int    { return len(s.albumsMissing) }
+func (s *State) FoldersMissing() int   { return len(s.foldersMissing) }
+func (s *State) AlbumsMissing() int    { return s.albumsMissing }
+func (s *State) AlbumsRefreshed() int  { return s.albumsRefreshed }
 func (s *State) ArtistsMissing() int   { return s.artistsMissing }
 func (s *State) GenresMissing() int    { return s.genresMissing }
 func (s *State) BookmarksRemoved() int { return s.bookmarksRemoved }

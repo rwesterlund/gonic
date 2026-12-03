@@ -38,6 +38,39 @@
               ]
             },
             {
+              "id": "ar-20",
+              "name": "artist-j1",
+              "albumCount": 1,
+              "musicBrainzId": "",
+              "disambiguation": "",
+              "roles": [
+                "albumartist",
+                "artist"
+              ]
+            },
+            {
+              "id": "ar-21",
+              "name": "artist-j2",
+              "albumCount": 1,
+              "musicBrainzId": "",
+              "disambiguation": "",
+              "roles": [
+                "albumartist",
+                "artist"
+              ]
+            },
+            {
+              "id": "ar-19",
+              "name": "artist-s",
+              "albumCount": 1,
+              "musicBrainzId": "",
+              "disambiguation": "",
+              "roles": [
+                "albumartist",
+                "artist"
+              ]
+            },
+            {
               "id": "ar-18",
               "name": "ärtist-c",
               "albumCount": 1,
@@ -54,7 +87,7 @@
           "name": "v",
           "artist": [
             {
-              "id": "ar-19",
+              "id": "ar-22",
               "name": "Various Artists",
               "albumCount": 1,
               "musicBrainzId": "",

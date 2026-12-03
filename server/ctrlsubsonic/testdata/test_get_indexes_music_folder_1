@@ -13,9 +13,30 @@
           "name": "a",
           "artist": [
             {
-              "id": "al-14",
+              "id": "fo-14",
               "name": "artist-a",
               "albumCount": 1,
+              "musicBrainzId": "",
+              "disambiguation": "",
+              "roles": []
+            },
+            {
+              "id": "fo-16",
+              "name": "artist-s",
+              "albumCount": 1,
+              "musicBrainzId": "",
+              "disambiguation": "",
+              "roles": []
+            }
+          ]
+        },
+        {
+          "name": "j",
+          "artist": [
+            {
+              "id": "fo-20",
+              "name": "jazz",
+              "albumCount": 0,
               "musicBrainzId": "",
               "disambiguation": "",
               "roles": []
@@ -26,8 +47,9 @@
           "name": "v",
           "artist": [
             {
-              "id": "al-16",
+              "id": "fo-21",
               "name": "various",
+              "coverArt": "tr-17",
               "albumCount": 1,
               "musicBrainzId": "",
               "disambiguation": "",

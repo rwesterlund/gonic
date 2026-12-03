@@ -8,7 +8,7 @@
     "albumList2": {
       "album": [
         {
-          "id": "al-3",
+          "id": "al-1",
           "created": "2019-11-30T00:00:00Z",
           "artistId": "ar-1",
           "artist": "artist-a",
@@ -33,6 +33,9 @@
             },
             {
               "name": "Pop"
+            },
+            {
+              "name": "Jazz"
             }
           ],
           "year": 2018,
@@ -49,7 +52,7 @@
           "averageRating": 4
         },
         {
-          "id": "al-4",
+          "id": "al-2",
           "created": "2019-11-30T00:00:00Z",
           "artistId": "ar-1",
           "artist": "artist-a",
@@ -62,7 +65,7 @@
           "displayArtist": "artist-a",
           "title": "album-ab",
           "album": "album-ab",
-          "coverArt": "al-4",
+          "coverArt": "al-2",
           "name": "album-ab",
           "songCount": 2,
           "duration": 200,
@@ -105,7 +108,7 @@
           "averageRating": 5
         },
         {
-          "id": "al-12",
+          "id": "al-6",
           "created": "2019-11-30T00:00:00Z",
           "artistId": "ar-18",
           "artist": "ärtist-c",
@@ -140,7 +143,7 @@
           "version": "Deluxe Edition"
         },
         {
-          "id": "al-15",
+          "id": "al-7",
           "created": "2019-11-30T00:00:00Z",
           "artistId": "ar-1",
           "artist": "artist-a",
@@ -175,20 +178,55 @@
           "version": "Deluxe Edition"
         },
         {
-          "id": "al-17",
+          "id": "al-8",
           "created": "2019-11-30T00:00:00Z",
           "artistId": "ar-19",
-          "artist": "Various Artists",
+          "artist": "artist-s",
           "artists": [
             {
               "id": "ar-19",
+              "name": "artist-s"
+            }
+          ],
+          "displayArtist": "artist-s",
+          "title": "album-discs",
+          "album": "album-discs",
+          "name": "album-discs",
+          "songCount": 2,
+          "duration": 200,
+          "playCount": 0,
+          "played": "",
+          "genre": "Rock",
+          "genres": [
+            {
+              "name": "Rock"
+            }
+          ],
+          "year": 2012,
+          "isCompilation": false,
+          "releaseTypes": [
+            "Album"
+          ],
+          "recordLabels": [],
+          "discTitles": [],
+          "musicBrainzId": "",
+          "version": "Deluxe Edition"
+        },
+        {
+          "id": "al-11",
+          "created": "2019-11-30T00:00:00Z",
+          "artistId": "ar-22",
+          "artist": "Various Artists",
+          "artists": [
+            {
+              "id": "ar-22",
               "name": "Various Artists"
             }
           ],
           "displayArtist": "Various Artists",
           "title": "comp",
           "album": "comp",
-          "coverArt": "tr-11",
+          "coverArt": "tr-17",
           "name": "comp",
           "songCount": 2,
           "duration": 200,
@@ -198,6 +236,9 @@
           "genres": [
             {
               "name": "Rock"
+            },
+            {
+              "name": "Jazz"
             }
           ],
           "year": 2020,

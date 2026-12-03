@@ -17,7 +17,7 @@
       ],
       "album": [
         {
-          "id": "al-6",
+          "id": "al-3",
           "created": "2019-11-30T00:00:00Z",
           "artistId": "ar-17",
           "artist": "The Mighty B (LP)",
@@ -52,7 +52,7 @@
           "version": "Deluxe Edition"
         },
         {
-          "id": "al-8",
+          "id": "al-4",
           "created": "2019-11-30T00:00:00Z",
           "artistId": "ar-1",
           "artist": "Artist A!",
@@ -92,7 +92,7 @@
           "starred": "2020-06-02T12:00:00Z"
         },
         {
-          "id": "al-10",
+          "id": "al-5",
           "created": "2019-11-30T00:00:00Z",
           "artistId": "ar-1",
           "artist": "artist-a",

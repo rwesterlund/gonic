@@ -16,7 +16,7 @@ func FuzzScanner(f *testing.F) {
 		assert.Equal(st.SeenTracks(), expSeen)
 		assert.Equal(st.SeenTracksNew(), expNew)
 		assert.Equal(st.TracksMissing(), 0)
-		assert.Equal(st.AlbumsMissing(), 0)
+		assert.Equal(st.FoldersMissing(), 0)
 		assert.Equal(st.ArtistsMissing(), 0)
 		assert.Equal(st.GenresMissing(), 0)
 	}

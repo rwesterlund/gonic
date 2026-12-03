@@ -22,30 +22,41 @@ func TestGetMusicDirectory(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t)
 	f.run(t, f.contr.ServeGetMusicDirectory, f.admin,
-		query{url.Values{"id": {f.albumAA.SID().String()}}, "album_aa_leaf", false},
+		query{url.Values{"id": {f.folderAA.SID().String()}}, "album_aa_leaf", false},
 		// intermediate folder row -- no direct tracks, has child albums
 		query{url.Values{"id": {f.folderID("m-0", "artist-a")}}, "artist_a_folder", false},
-		query{url.Values{"id": {f.albumVA.SID().String()}}, "album_va_compilation", false},
+		query{url.Values{"id": {f.folderVA.SID().String()}}, "album_va_compilation", false},
 		// Jamstash overrides flac -> mp3 since it can't play flac
-		query{url.Values{"id": {f.albumAA.SID().String()}, "c": {"Jamstash"}}, "album_aa_jamstash", false},
+		query{url.Values{"id": {f.folderAA.SID().String()}, "c": {"Jamstash"}}, "album_aa_jamstash", false},
+		// a tag album, as songs give it for their parent in browse by tag mode
+		query{url.Values{"id": {f.albumAA.SID().String()}}, "tag_album_aa", false},
+		// a music path's root folder
+		query{url.Values{"id": {f.folderID("m-0", ".")}}, "root_folder", false},
+		// a genre folder of loose tracks, each with its own album
+		query{url.Values{"id": {f.folderJazz.SID().String()}}, "jazz_genre_folder", false},
+		// a folder of disc folders, with an inherited cover
+		query{url.Values{"id": {f.folderID("m-1", "album-discs")}}, "album_discs_folder", false},
 	)
 }
 
 func TestGetArtistInfo(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t)
-	// folder-mode getArtistInfo is a stub
+	// folder-mode getArtistInfo only has the folder's cover, its own or one under it
 	f.run(t, f.contr.ServeGetArtistInfo, f.admin,
 		query{url.Values{}, "stub", false},
+		query{url.Values{"id": {f.folderID("m-0", "artist-a")}}, "artist_a_folder_inherited_cover", false},
+		query{url.Values{"id": {f.folderAB.SID().String()}}, "album_ab_folder_own_cover", false},
+		query{url.Values{"id": {f.folderID("m-0", "artist-b")}}, "artist_b_folder_no_cover", false},
 	)
 }
 
 func (f *fixture) folderID(rootDir, rightPath string) string {
-	var a db.Album
+	var folder db.Folder
 	f.dbc.
 		Where("right_path=? AND root_dir=?", rightPath, filepath.Join(f.m.TmpDir(), rootDir)).
-		First(&a)
-	return a.SID().String()
+		First(&folder)
+	return folder.SID().String()
 }
 
 func TestGetAlbumList(t *testing.T) {

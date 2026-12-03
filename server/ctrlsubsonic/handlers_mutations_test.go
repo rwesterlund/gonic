@@ -19,10 +19,20 @@ func TestStarUnstar(t *testing.T) {
 		f.query(t, f.contr.ServeUnstar, f.admin, url.Values{
 			"albumId": {f.albumAA.SID().String()},
 		})
+		// folder stars are separate from album stars
+		f.query(t, f.contr.ServeStar, f.admin, url.Values{
+			"id": {f.folderVA.SID().String()},
+		})
+		f.query(t, f.contr.ServeUnstar, f.admin, url.Values{
+			"id": {f.folderCollab.SID().String()},
+		})
 	})
 
 	f.run(t, f.contr.ServeGetStarredTwo, f.admin,
 		query{url.Values{}, "after_star_unstar", false},
+	)
+	f.run(t, f.contr.ServeGetStarred, f.admin,
+		query{url.Values{}, "after_star_unstar_folders", false},
 	)
 }
 
@@ -50,6 +60,10 @@ func TestSetRating(t *testing.T) {
 		"id":     {f.artistB.SID().String()},
 		"rating": {"3"},
 	})
+	f.query(t, f.contr.ServeSetRating, f.admin, url.Values{
+		"id":     {f.folderVA.SID().String()},
+		"rating": {"1"},
+	})
 
 	f.run(t, f.contr.ServeGetAlbum, f.admin,
 		query{url.Values{"id": {f.albumVA.SID().String()}}, "set_rating_album_va", false},
@@ -57,5 +71,8 @@ func TestSetRating(t *testing.T) {
 	)
 	f.run(t, f.contr.ServeGetArtist, f.admin,
 		query{url.Values{"id": {f.artistB.SID().String()}}, "set_rating_artist_b", false},
+	)
+	f.run(t, f.contr.ServeGetMusicDirectory, f.admin,
+		query{url.Values{"id": {f.folderVA.SID().String()}}, "set_rating_folder_va", false},
 	)
 }

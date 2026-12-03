@@ -8,7 +8,7 @@
     "searchResult2": {
       "album": [
         {
-          "id": "al-15",
+          "id": "fo-15",
           "album": "album-cross",
           "artist": "artist-a",
           "artists": [],
@@ -27,7 +27,7 @@
           ],
           "isDir": true,
           "isVideo": false,
-          "parent": "al-14",
+          "parent": "fo-14",
           "title": "album-cross",
           "mediaType": "album",
           "year": 2022,

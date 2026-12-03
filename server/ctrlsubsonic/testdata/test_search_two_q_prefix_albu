@@ -8,7 +8,7 @@
     "searchResult2": {
       "album": [
         {
-          "id": "al-3",
+          "id": "fo-3",
           "album": "album-aa",
           "artist": "artist-a",
           "artists": [],
@@ -23,14 +23,11 @@
           "genres": [
             {
               "name": "Rock"
-            },
-            {
-              "name": "Pop"
             }
           ],
           "isDir": true,
           "isVideo": false,
-          "parent": "al-2",
+          "parent": "fo-2",
           "title": "album-aa",
           "mediaType": "album",
           "year": 2018,
@@ -43,7 +40,7 @@
           "played": ""
         },
         {
-          "id": "al-4",
+          "id": "fo-4",
           "album": "album-ab",
           "artist": "artist-a",
           "artists": [],
@@ -52,21 +49,18 @@
           "displayAlbumArtist": "artist-a",
           "contributors": [],
           "displayComposer": "",
-          "coverArt": "al-4",
+          "coverArt": "fo-4",
           "created": "2019-11-30T00:00:00Z",
           "duration": 200,
-          "genre": "Rock",
+          "genre": "Pop",
           "genres": [
-            {
-              "name": "Rock"
-            },
             {
               "name": "Pop"
             }
           ],
           "isDir": true,
           "isVideo": false,
-          "parent": "al-2",
+          "parent": "fo-2",
           "title": "album-ab",
           "mediaType": "album",
           "year": 2019,
@@ -77,7 +71,7 @@
           "played": ""
         },
         {
-          "id": "al-6",
+          "id": "fo-6",
           "album": "album-ba",
           "artist": "artist-b",
           "artists": [],
@@ -96,7 +90,7 @@
           ],
           "isDir": true,
           "isVideo": false,
-          "parent": "al-5",
+          "parent": "fo-5",
           "title": "album-ba",
           "mediaType": "album",
           "year": 2017,
@@ -106,7 +100,7 @@
           "played": ""
         },
         {
-          "id": "al-8",
+          "id": "fo-8",
           "album": "album-collab",
           "artist": "collab-ab",
           "artists": [],
@@ -125,7 +119,7 @@
           ],
           "isDir": true,
           "isVideo": false,
-          "parent": "al-7",
+          "parent": "fo-7",
           "title": "album-collab",
           "mediaType": "album",
           "year": 2021,
@@ -136,37 +130,7 @@
           "played": ""
         },
         {
-          "id": "al-8",
-          "album": "album-collab",
-          "artist": "collab-ab",
-          "artists": [],
-          "displayArtist": "collab-ab",
-          "albumArtists": [],
-          "displayAlbumArtist": "collab-ab",
-          "contributors": [],
-          "displayComposer": "",
-          "created": "2019-11-30T00:00:00Z",
-          "duration": 100,
-          "genre": "Pop",
-          "genres": [
-            {
-              "name": "Pop"
-            }
-          ],
-          "isDir": true,
-          "isVideo": false,
-          "parent": "al-7",
-          "title": "album-collab",
-          "mediaType": "album",
-          "year": 2021,
-          "musicBrainzId": "",
-          "isrc": [],
-          "starred": "2020-06-02T12:00:00Z",
-          "replayGain": null,
-          "played": ""
-        },
-        {
-          "id": "al-10",
+          "id": "fo-10",
           "album": "album-split",
           "artist": "split-ab",
           "artists": [],
@@ -185,7 +149,7 @@
           ],
           "isDir": true,
           "isVideo": false,
-          "parent": "al-9",
+          "parent": "fo-9",
           "title": "album-split",
           "mediaType": "album",
           "year": 2023,
@@ -195,36 +159,7 @@
           "played": ""
         },
         {
-          "id": "al-10",
-          "album": "album-split",
-          "artist": "split-ab",
-          "artists": [],
-          "displayArtist": "split-ab",
-          "albumArtists": [],
-          "displayAlbumArtist": "split-ab",
-          "contributors": [],
-          "displayComposer": "",
-          "created": "2019-11-30T00:00:00Z",
-          "duration": 100,
-          "genre": "Pop",
-          "genres": [
-            {
-              "name": "Pop"
-            }
-          ],
-          "isDir": true,
-          "isVideo": false,
-          "parent": "al-9",
-          "title": "album-split",
-          "mediaType": "album",
-          "year": 2023,
-          "musicBrainzId": "",
-          "isrc": [],
-          "replayGain": null,
-          "played": ""
-        },
-        {
-          "id": "al-12",
+          "id": "fo-12",
           "album": "album-ca",
           "artist": "ärtist-c",
           "artists": [],
@@ -243,7 +178,7 @@
           ],
           "isDir": true,
           "isVideo": false,
-          "parent": "al-11",
+          "parent": "fo-11",
           "title": "album-ca",
           "mediaType": "album",
           "year": 2016,
@@ -253,7 +188,7 @@
           "played": ""
         },
         {
-          "id": "al-15",
+          "id": "fo-15",
           "album": "album-cross",
           "artist": "artist-a",
           "artists": [],
@@ -272,7 +207,7 @@
           ],
           "isDir": true,
           "isVideo": false,
-          "parent": "al-14",
+          "parent": "fo-14",
           "title": "album-cross",
           "mediaType": "album",
           "year": 2022,

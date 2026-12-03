@@ -8,26 +8,23 @@
     "albumList": {
       "album": [
         {
-          "id": "al-4",
+          "id": "fo-4",
           "created": "2019-11-30T00:00:00Z",
           "artist": "artist-a",
           "artists": [],
           "displayArtist": "artist-a",
           "title": "album-ab",
           "album": "album-ab",
-          "parent": "al-2",
+          "parent": "fo-2",
           "isDir": true,
-          "coverArt": "al-4",
+          "coverArt": "fo-4",
           "name": "album-ab",
           "songCount": 2,
           "duration": 200,
           "playCount": 0,
           "played": "",
-          "genre": "Rock",
+          "genre": "Pop",
           "genres": [
-            {
-              "name": "Rock"
-            },
             {
               "name": "Pop"
             }

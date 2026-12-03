@@ -8,7 +8,7 @@
     "albumList2": {
       "album": [
         {
-          "id": "al-3",
+          "id": "al-1",
           "created": "2019-11-30T00:00:00Z",
           "artistId": "ar-1",
           "artist": "artist-a",
@@ -33,6 +33,9 @@
             },
             {
               "name": "Pop"
+            },
+            {
+              "name": "Jazz"
             }
           ],
           "year": 2018,
@@ -49,7 +52,7 @@
           "averageRating": 4
         },
         {
-          "id": "al-4",
+          "id": "al-2",
           "created": "2019-11-30T00:00:00Z",
           "artistId": "ar-1",
           "artist": "artist-a",
@@ -62,7 +65,7 @@
           "displayArtist": "artist-a",
           "title": "album-ab",
           "album": "album-ab",
-          "coverArt": "al-4",
+          "coverArt": "al-2",
           "name": "album-ab",
           "songCount": 2,
           "duration": 200,
@@ -105,7 +108,7 @@
           "averageRating": 5
         },
         {
-          "id": "al-8",
+          "id": "al-4",
           "created": "2019-11-30T00:00:00Z",
           "artistId": "ar-1",
           "artist": "Artist A!",
@@ -145,7 +148,7 @@
           "starred": "2020-06-02T12:00:00Z"
         },
         {
-          "id": "al-10",
+          "id": "al-5",
           "created": "2019-11-30T00:00:00Z",
           "artistId": "ar-1",
           "artist": "artist-a",
@@ -184,37 +187,7 @@
           "version": "Deluxe Edition"
         },
         {
-          "id": "al-18",
-          "created": "2019-11-30T00:00:00Z",
-          "artistId": "ar-1",
-          "artist": "artist-a",
-          "artists": [
-            {
-              "id": "ar-1",
-              "name": "artist-a"
-            }
-          ],
-          "displayArtist": "artist-a",
-          "title": "empty-album",
-          "album": "empty-album",
-          "name": "empty-album",
-          "songCount": 0,
-          "duration": 0,
-          "playCount": 0,
-          "played": "",
-          "genres": [],
-          "year": 2015,
-          "isCompilation": false,
-          "releaseTypes": [
-            "Album"
-          ],
-          "recordLabels": [],
-          "discTitles": [],
-          "musicBrainzId": "",
-          "version": ""
-        },
-        {
-          "id": "al-6",
+          "id": "al-3",
           "created": "2019-11-30T00:00:00Z",
           "artistId": "ar-17",
           "artist": "The Mighty B (LP)",
@@ -249,7 +222,7 @@
           "version": "Deluxe Edition"
         },
         {
-          "id": "al-12",
+          "id": "al-6",
           "created": "2019-11-30T00:00:00Z",
           "artistId": "ar-18",
           "artist": "ärtist-c",

@@ -8,7 +8,7 @@
     "searchResult3": {
       "album": [
         {
-          "id": "al-15",
+          "id": "al-7",
           "created": "2019-11-30T00:00:00Z",
           "artistId": "ar-1",
           "artist": "artist-a",
@@ -41,6 +41,401 @@
           "discTitles": [],
           "musicBrainzId": "",
           "version": "Deluxe Edition"
+        },
+        {
+          "id": "al-8",
+          "created": "2019-11-30T00:00:00Z",
+          "artistId": "ar-19",
+          "artist": "artist-s",
+          "artists": [
+            {
+              "id": "ar-19",
+              "name": "artist-s"
+            }
+          ],
+          "displayArtist": "artist-s",
+          "title": "album-discs",
+          "album": "album-discs",
+          "name": "album-discs",
+          "songCount": 2,
+          "duration": 200,
+          "playCount": 0,
+          "played": "",
+          "genre": "Rock",
+          "genres": [
+            {
+              "name": "Rock"
+            }
+          ],
+          "year": 2012,
+          "isCompilation": false,
+          "releaseTypes": [
+            "Album"
+          ],
+          "recordLabels": [],
+          "discTitles": [],
+          "musicBrainzId": "",
+          "version": "Deluxe Edition"
+        },
+        {
+          "id": "al-9",
+          "created": "2019-11-30T00:00:00Z",
+          "artistId": "ar-20",
+          "artist": "artist-j1",
+          "artists": [
+            {
+              "id": "ar-20",
+              "name": "artist-j1"
+            }
+          ],
+          "displayArtist": "artist-j1",
+          "title": "album-j1",
+          "album": "album-j1",
+          "name": "album-j1",
+          "songCount": 1,
+          "duration": 100,
+          "playCount": 0,
+          "played": "",
+          "genre": "Jazz",
+          "genres": [
+            {
+              "name": "Jazz"
+            }
+          ],
+          "year": 2015,
+          "isCompilation": false,
+          "releaseTypes": [
+            "Album"
+          ],
+          "recordLabels": [],
+          "discTitles": [],
+          "musicBrainzId": "",
+          "version": "Deluxe Edition"
+        },
+        {
+          "id": "al-10",
+          "created": "2019-11-30T00:00:00Z",
+          "artistId": "ar-21",
+          "artist": "artist-j2",
+          "artists": [
+            {
+              "id": "ar-21",
+              "name": "artist-j2"
+            }
+          ],
+          "displayArtist": "artist-j2",
+          "title": "album-j2",
+          "album": "album-j2",
+          "name": "album-j2",
+          "songCount": 2,
+          "duration": 200,
+          "playCount": 0,
+          "played": "",
+          "genre": "Jazz",
+          "genres": [
+            {
+              "name": "Jazz"
+            }
+          ],
+          "year": 2015,
+          "isCompilation": false,
+          "releaseTypes": [
+            "Album"
+          ],
+          "recordLabels": [],
+          "discTitles": [],
+          "musicBrainzId": "",
+          "version": "Deluxe Edition"
+        }
+      ],
+      "song": [
+        {
+          "id": "tr-11",
+          "album": "album-cross",
+          "albumId": "al-7",
+          "artist": "artist-a",
+          "artistId": "ar-1",
+          "artists": [
+            {
+              "id": "ar-1",
+              "name": "artist-a"
+            }
+          ],
+          "displayArtist": "artist-a",
+          "albumArtists": [
+            {
+              "id": "ar-1",
+              "name": "artist-a"
+            }
+          ],
+          "displayAlbumArtist": "artist-a",
+          "contributors": [],
+          "displayComposer": "",
+          "bitRate": 100,
+          "contentType": "audio/flac",
+          "created": "2019-11-30T00:00:00Z",
+          "duration": 100,
+          "genre": "Rock",
+          "genres": [
+            {
+              "name": "Rock"
+            }
+          ],
+          "isDir": false,
+          "isVideo": false,
+          "parent": "al-7",
+          "path": "artist-a/album-cross/track-0.flac",
+          "suffix": "flac",
+          "title": "cross-track",
+          "track": 1,
+          "discNumber": 1,
+          "type": "music",
+          "mediaType": "song",
+          "year": 2022,
+          "musicBrainzId": "",
+          "isrc": [],
+          "replayGain": null,
+          "played": ""
+        },
+        {
+          "id": "tr-12",
+          "album": "album-discs",
+          "albumId": "al-8",
+          "artist": "artist-s",
+          "artistId": "ar-19",
+          "artists": [
+            {
+              "id": "ar-19",
+              "name": "artist-s"
+            }
+          ],
+          "displayArtist": "artist-s",
+          "albumArtists": [
+            {
+              "id": "ar-19",
+              "name": "artist-s"
+            }
+          ],
+          "displayAlbumArtist": "artist-s",
+          "contributors": [],
+          "displayComposer": "",
+          "bitRate": 100,
+          "contentType": "audio/flac",
+          "created": "2019-11-30T00:00:00Z",
+          "duration": 100,
+          "genre": "Rock",
+          "genres": [
+            {
+              "name": "Rock"
+            }
+          ],
+          "isDir": false,
+          "isVideo": false,
+          "parent": "al-8",
+          "path": "artist-s/album-discs/CD1/track-0.flac",
+          "suffix": "flac",
+          "title": "disc-track-1",
+          "track": 1,
+          "discNumber": 1,
+          "type": "music",
+          "mediaType": "song",
+          "year": 2012,
+          "musicBrainzId": "",
+          "isrc": [],
+          "replayGain": null,
+          "played": ""
+        },
+        {
+          "id": "tr-13",
+          "album": "album-discs",
+          "albumId": "al-8",
+          "artist": "artist-s",
+          "artistId": "ar-19",
+          "artists": [
+            {
+              "id": "ar-19",
+              "name": "artist-s"
+            }
+          ],
+          "displayArtist": "artist-s",
+          "albumArtists": [
+            {
+              "id": "ar-19",
+              "name": "artist-s"
+            }
+          ],
+          "displayAlbumArtist": "artist-s",
+          "contributors": [],
+          "displayComposer": "",
+          "bitRate": 100,
+          "contentType": "audio/flac",
+          "created": "2019-11-30T00:00:00Z",
+          "duration": 100,
+          "genre": "Rock",
+          "genres": [
+            {
+              "name": "Rock"
+            }
+          ],
+          "isDir": false,
+          "isVideo": false,
+          "parent": "al-8",
+          "path": "artist-s/album-discs/CD2/track-0.flac",
+          "suffix": "flac",
+          "title": "disc-track-2",
+          "track": 1,
+          "discNumber": 2,
+          "type": "music",
+          "mediaType": "song",
+          "year": 2012,
+          "musicBrainzId": "",
+          "isrc": [],
+          "replayGain": null,
+          "played": ""
+        },
+        {
+          "id": "tr-14",
+          "album": "album-j1",
+          "albumId": "al-9",
+          "artist": "artist-j1",
+          "artistId": "ar-20",
+          "artists": [
+            {
+              "id": "ar-20",
+              "name": "artist-j1"
+            }
+          ],
+          "displayArtist": "artist-j1",
+          "albumArtists": [
+            {
+              "id": "ar-20",
+              "name": "artist-j1"
+            }
+          ],
+          "displayAlbumArtist": "artist-j1",
+          "contributors": [],
+          "displayComposer": "",
+          "bitRate": 100,
+          "contentType": "audio/flac",
+          "created": "2019-11-30T00:00:00Z",
+          "duration": 100,
+          "genre": "Jazz",
+          "genres": [
+            {
+              "name": "Jazz"
+            }
+          ],
+          "isDir": false,
+          "isVideo": false,
+          "parent": "al-9",
+          "path": "jazz/j-0.flac",
+          "suffix": "flac",
+          "title": "jazz-track-0",
+          "track": 1,
+          "discNumber": 1,
+          "type": "music",
+          "mediaType": "song",
+          "year": 2015,
+          "musicBrainzId": "",
+          "isrc": [],
+          "replayGain": null,
+          "played": ""
+        },
+        {
+          "id": "tr-15",
+          "album": "album-j2",
+          "albumId": "al-10",
+          "artist": "artist-j2",
+          "artistId": "ar-21",
+          "artists": [
+            {
+              "id": "ar-21",
+              "name": "artist-j2"
+            }
+          ],
+          "displayArtist": "artist-j2",
+          "albumArtists": [
+            {
+              "id": "ar-21",
+              "name": "artist-j2"
+            }
+          ],
+          "displayAlbumArtist": "artist-j2",
+          "contributors": [],
+          "displayComposer": "",
+          "bitRate": 100,
+          "contentType": "audio/flac",
+          "created": "2019-11-30T00:00:00Z",
+          "duration": 100,
+          "genre": "Jazz",
+          "genres": [
+            {
+              "name": "Jazz"
+            }
+          ],
+          "isDir": false,
+          "isVideo": false,
+          "parent": "al-10",
+          "path": "jazz/j-1.flac",
+          "suffix": "flac",
+          "title": "jazz-track-1",
+          "track": 2,
+          "discNumber": 1,
+          "type": "music",
+          "mediaType": "song",
+          "year": 2015,
+          "musicBrainzId": "",
+          "isrc": [],
+          "replayGain": null,
+          "played": ""
+        },
+        {
+          "id": "tr-16",
+          "album": "album-j2",
+          "albumId": "al-10",
+          "artist": "artist-j2",
+          "artistId": "ar-21",
+          "artists": [
+            {
+              "id": "ar-21",
+              "name": "artist-j2"
+            }
+          ],
+          "displayArtist": "artist-j2",
+          "albumArtists": [
+            {
+              "id": "ar-21",
+              "name": "artist-j2"
+            }
+          ],
+          "displayAlbumArtist": "artist-j2",
+          "contributors": [],
+          "displayComposer": "",
+          "bitRate": 100,
+          "contentType": "audio/flac",
+          "created": "2019-11-30T00:00:00Z",
+          "duration": 100,
+          "genre": "Jazz",
+          "genres": [
+            {
+              "name": "Jazz"
+            }
+          ],
+          "isDir": false,
+          "isVideo": false,
+          "parent": "al-10",
+          "path": "jazz/j-2.flac",
+          "suffix": "flac",
+          "title": "jazz-track-2",
+          "track": 3,
+          "discNumber": 1,
+          "type": "music",
+          "mediaType": "song",
+          "year": 2015,
+          "musicBrainzId": "",
+          "isrc": [],
+          "replayGain": null,
+          "played": ""
         }
       ]
     }

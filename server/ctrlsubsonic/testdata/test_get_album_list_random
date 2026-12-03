@@ -8,73 +8,14 @@
     "albumList": {
       "album": [
         {
-          "id": "al-17",
-          "created": "2019-11-30T00:00:00Z",
-          "artist": "various",
-          "artists": [],
-          "displayArtist": "various",
-          "title": "comp",
-          "album": "comp",
-          "parent": "al-16",
-          "isDir": true,
-          "coverArt": "tr-11",
-          "name": "comp",
-          "songCount": 2,
-          "duration": 200,
-          "playCount": 0,
-          "played": "",
-          "genre": "Rock",
-          "genres": [
-            {
-              "name": "Rock"
-            }
-          ],
-          "year": 2020,
-          "isCompilation": false,
-          "releaseTypes": [],
-          "recordLabels": [],
-          "discTitles": [],
-          "musicBrainzId": "",
-          "version": ""
-        },
-        {
-          "id": "al-6",
-          "created": "2019-11-30T00:00:00Z",
-          "artist": "artist-b",
-          "artists": [],
-          "displayArtist": "artist-b",
-          "title": "album-ba",
-          "album": "album-ba",
-          "parent": "al-5",
-          "isDir": true,
-          "name": "album-ba",
-          "songCount": 1,
-          "duration": 100,
-          "playCount": 0,
-          "played": "",
-          "genre": "Jazz",
-          "genres": [
-            {
-              "name": "Jazz"
-            }
-          ],
-          "year": 2017,
-          "isCompilation": false,
-          "releaseTypes": [],
-          "recordLabels": [],
-          "discTitles": [],
-          "musicBrainzId": "",
-          "version": ""
-        },
-        {
-          "id": "al-15",
+          "id": "fo-15",
           "created": "2019-11-30T00:00:00Z",
           "artist": "artist-a",
           "artists": [],
           "displayArtist": "artist-a",
           "title": "album-cross",
           "album": "album-cross",
-          "parent": "al-14",
+          "parent": "fo-14",
           "isDir": true,
           "name": "album-cross",
           "songCount": 1,
@@ -96,61 +37,52 @@
           "version": ""
         },
         {
-          "id": "al-3",
+          "id": "fo-6",
           "created": "2019-11-30T00:00:00Z",
-          "artist": "artist-a",
+          "artist": "artist-b",
           "artists": [],
-          "displayArtist": "artist-a",
-          "title": "album-aa",
-          "album": "album-aa",
-          "parent": "al-2",
+          "displayArtist": "artist-b",
+          "title": "album-ba",
+          "album": "album-ba",
+          "parent": "fo-5",
           "isDir": true,
-          "name": "album-aa",
-          "songCount": 3,
-          "duration": 300,
-          "playCount": 7,
-          "played": "2020-07-01T12:00:00Z",
-          "genre": "Rock",
+          "name": "album-ba",
+          "songCount": 1,
+          "duration": 100,
+          "playCount": 0,
+          "played": "",
+          "genre": "Jazz",
           "genres": [
             {
-              "name": "Rock"
-            },
-            {
-              "name": "Pop"
+              "name": "Jazz"
             }
           ],
-          "year": 2018,
+          "year": 2017,
           "isCompilation": false,
           "releaseTypes": [],
           "recordLabels": [],
           "discTitles": [],
           "musicBrainzId": "",
-          "version": "",
-          "starred": "2020-05-01T12:00:00Z",
-          "userRating": 4,
-          "averageRating": 4
+          "version": ""
         },
         {
-          "id": "al-4",
+          "id": "fo-4",
           "created": "2019-11-30T00:00:00Z",
           "artist": "artist-a",
           "artists": [],
           "displayArtist": "artist-a",
           "title": "album-ab",
           "album": "album-ab",
-          "parent": "al-2",
+          "parent": "fo-2",
           "isDir": true,
-          "coverArt": "al-4",
+          "coverArt": "fo-4",
           "name": "album-ab",
           "songCount": 2,
           "duration": 200,
           "playCount": 2,
           "played": "2020-08-02T12:00:00Z",
-          "genre": "Rock",
+          "genre": "Pop",
           "genres": [
-            {
-              "name": "Rock"
-            },
             {
               "name": "Pop"
             }
@@ -165,14 +97,75 @@
           "averageRating": 5
         },
         {
-          "id": "al-12",
+          "id": "fo-3",
+          "created": "2019-11-30T00:00:00Z",
+          "artist": "artist-a",
+          "artists": [],
+          "displayArtist": "artist-a",
+          "title": "album-aa",
+          "album": "album-aa",
+          "parent": "fo-2",
+          "isDir": true,
+          "name": "album-aa",
+          "songCount": 3,
+          "duration": 300,
+          "playCount": 7,
+          "played": "2020-07-01T12:00:00Z",
+          "genre": "Rock",
+          "genres": [
+            {
+              "name": "Rock"
+            }
+          ],
+          "year": 2018,
+          "isCompilation": false,
+          "releaseTypes": [],
+          "recordLabels": [],
+          "discTitles": [],
+          "musicBrainzId": "",
+          "version": "",
+          "starred": "2020-05-01T12:00:00Z",
+          "userRating": 4,
+          "averageRating": 4
+        },
+        {
+          "id": "fo-18",
+          "created": "2019-11-30T00:00:00Z",
+          "artist": "album-discs",
+          "artists": [],
+          "displayArtist": "album-discs",
+          "title": "CD1",
+          "album": "CD1",
+          "parent": "fo-17",
+          "isDir": true,
+          "name": "CD1",
+          "songCount": 1,
+          "duration": 100,
+          "playCount": 0,
+          "played": "",
+          "genre": "Rock",
+          "genres": [
+            {
+              "name": "Rock"
+            }
+          ],
+          "year": 2012,
+          "isCompilation": false,
+          "releaseTypes": [],
+          "recordLabels": [],
+          "discTitles": [],
+          "musicBrainzId": "",
+          "version": ""
+        },
+        {
+          "id": "fo-12",
           "created": "2019-11-30T00:00:00Z",
           "artist": "ärtist-c",
           "artists": [],
           "displayArtist": "ärtist-c",
           "title": "album-ca",
           "album": "album-ca",
-          "parent": "al-11",
+          "parent": "fo-11",
           "isDir": true,
           "name": "album-ca",
           "songCount": 1,
@@ -194,21 +187,26 @@
           "version": ""
         },
         {
-          "id": "al-18",
+          "id": "fo-20",
           "created": "2019-11-30T00:00:00Z",
-          "artist": "artist-a",
+          "artist": "",
           "artists": [],
-          "displayArtist": "artist-a",
-          "title": "empty-album",
-          "album": "empty-album",
-          "parent": "al-2",
+          "displayArtist": "",
+          "title": "jazz",
+          "album": "jazz",
+          "parent": "fo-13",
           "isDir": true,
-          "name": "empty-album",
-          "songCount": 0,
-          "duration": 0,
+          "name": "jazz",
+          "songCount": 3,
+          "duration": 300,
           "playCount": 0,
           "played": "",
-          "genres": [],
+          "genre": "Jazz",
+          "genres": [
+            {
+              "name": "Jazz"
+            }
+          ],
           "year": 2015,
           "isCompilation": false,
           "releaseTypes": [],
@@ -218,14 +216,100 @@
           "version": ""
         },
         {
-          "id": "al-8",
+          "id": "fo-19",
+          "created": "2019-11-30T00:00:00Z",
+          "artist": "album-discs",
+          "artists": [],
+          "displayArtist": "album-discs",
+          "title": "CD2",
+          "album": "CD2",
+          "parent": "fo-17",
+          "isDir": true,
+          "name": "CD2",
+          "songCount": 1,
+          "duration": 100,
+          "playCount": 0,
+          "played": "",
+          "genre": "Rock",
+          "genres": [
+            {
+              "name": "Rock"
+            }
+          ],
+          "year": 2012,
+          "isCompilation": false,
+          "releaseTypes": [],
+          "recordLabels": [],
+          "discTitles": [],
+          "musicBrainzId": "",
+          "version": ""
+        },
+        {
+          "id": "fo-10",
+          "created": "2019-11-30T00:00:00Z",
+          "artist": "split-ab",
+          "artists": [],
+          "displayArtist": "split-ab",
+          "title": "album-split",
+          "album": "album-split",
+          "parent": "fo-9",
+          "isDir": true,
+          "name": "album-split",
+          "songCount": 1,
+          "duration": 100,
+          "playCount": 0,
+          "played": "",
+          "genre": "Pop",
+          "genres": [
+            {
+              "name": "Pop"
+            }
+          ],
+          "year": 2023,
+          "isCompilation": false,
+          "releaseTypes": [],
+          "recordLabels": [],
+          "discTitles": [],
+          "musicBrainzId": "",
+          "version": ""
+        },
+        {
+          "id": "fo-1",
+          "created": "2019-11-30T00:00:00Z",
+          "artist": "",
+          "artists": [],
+          "displayArtist": "",
+          "title": "m-0",
+          "album": "m-0",
+          "isDir": true,
+          "name": "m-0",
+          "songCount": 1,
+          "duration": 100,
+          "playCount": 0,
+          "played": "",
+          "genre": "Rock",
+          "genres": [
+            {
+              "name": "Rock"
+            }
+          ],
+          "year": 2021,
+          "isCompilation": false,
+          "releaseTypes": [],
+          "recordLabels": [],
+          "discTitles": [],
+          "musicBrainzId": "",
+          "version": ""
+        },
+        {
+          "id": "fo-8",
           "created": "2019-11-30T00:00:00Z",
           "artist": "collab-ab",
           "artists": [],
           "displayArtist": "collab-ab",
           "title": "album-collab",
           "album": "album-collab",
-          "parent": "al-7",
+          "parent": "fo-7",
           "isDir": true,
           "name": "album-collab",
           "songCount": 1,
@@ -248,27 +332,28 @@
           "starred": "2020-06-02T12:00:00Z"
         },
         {
-          "id": "al-10",
+          "id": "fo-22",
           "created": "2019-11-30T00:00:00Z",
-          "artist": "split-ab",
+          "artist": "various",
           "artists": [],
-          "displayArtist": "split-ab",
-          "title": "album-split",
-          "album": "album-split",
-          "parent": "al-9",
+          "displayArtist": "various",
+          "title": "comp",
+          "album": "comp",
+          "parent": "fo-21",
           "isDir": true,
-          "name": "album-split",
-          "songCount": 1,
-          "duration": 100,
+          "coverArt": "tr-17",
+          "name": "comp",
+          "songCount": 2,
+          "duration": 200,
           "playCount": 0,
           "played": "",
-          "genre": "Pop",
+          "genre": "Jazz",
           "genres": [
             {
-              "name": "Pop"
+              "name": "Jazz"
             }
           ],
-          "year": 2023,
+          "year": 2020,
           "isCompilation": false,
           "releaseTypes": [],
           "recordLabels": [],

@@ -25,6 +25,39 @@
               "starred": "2020-05-01T12:00:00Z",
               "userRating": 5,
               "averageRating": 5
+            },
+            {
+              "id": "ar-20",
+              "name": "artist-j1",
+              "albumCount": 1,
+              "musicBrainzId": "",
+              "disambiguation": "",
+              "roles": [
+                "albumartist",
+                "artist"
+              ]
+            },
+            {
+              "id": "ar-21",
+              "name": "artist-j2",
+              "albumCount": 1,
+              "musicBrainzId": "",
+              "disambiguation": "",
+              "roles": [
+                "albumartist",
+                "artist"
+              ]
+            },
+            {
+              "id": "ar-19",
+              "name": "artist-s",
+              "albumCount": 1,
+              "musicBrainzId": "",
+              "disambiguation": "",
+              "roles": [
+                "albumartist",
+                "artist"
+              ]
             }
           ]
         },
@@ -32,7 +65,7 @@
           "name": "v",
           "artist": [
             {
-              "id": "ar-19",
+              "id": "ar-22",
               "name": "Various Artists",
               "albumCount": 1,
               "musicBrainzId": "",

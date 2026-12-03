@@ -107,6 +107,7 @@ func (db *DB) Migrate(ctx MigrationContext) error {
 		construct(ctx, "202609241500", migrateTrackISRCUniquePerTrack),
 		construct(ctx, "202610081200", migrateClearNegativeAudioProperties),
 		construct(ctx, "202610221200", migrateAddAudioProperties),
+		construct(ctx, "202612031200", migrateSplitFoldersAndAlbums),
 	}
 
 	return gormigrate.
@@ -143,12 +144,12 @@ func migrateInitSchema(tx *gorm.DB, _ MigrationContext) error {
 		Genre{},
 		TrackGenre{},
 		AlbumGenre{},
-		Track{},
+		__OldTrack{},
 		Artist{},
 		User{},
 		Setting{},
 		__OldPlay{},
-		Album{},
+		__OldAlbum{},
 		PlayQueue{},
 	).
 		Error
@@ -206,8 +207,8 @@ func migrateCreateTranscode(tx *gorm.DB, _ MigrationContext) error {
 func migrateAddGenre(tx *gorm.DB, _ MigrationContext) error {
 	return tx.AutoMigrate(
 		Genre{},
-		Album{},
-		Track{},
+		__OldAlbum{},
+		__OldTrack{},
 	).
 		Error
 }
@@ -253,7 +254,7 @@ func migrateUpdateTranscodePrefIDX(tx *gorm.DB, _ MigrationContext) error {
 
 func migrateAddAlbumIDX(tx *gorm.DB, _ MigrationContext) error {
 	return tx.AutoMigrate(
-		Album{},
+		__OldAlbum{},
 	).
 		Error
 }
@@ -263,8 +264,8 @@ func migrateMultiGenre(tx *gorm.DB, _ MigrationContext) error {
 		Genre{},
 		TrackGenre{},
 		AlbumGenre{},
-		Track{},
-		Album{},
+		__OldTrack{},
+		__OldAlbum{},
 	)
 	if err := step.Error; err != nil {
 		return fmt.Errorf("step auto migrate: %w", err)
@@ -336,7 +337,7 @@ func migratePodcastAutoDownload(tx *gorm.DB, _ MigrationContext) error {
 
 func migrateAlbumCreatedAt(tx *gorm.DB, _ MigrationContext) error {
 	step := tx.AutoMigrate(
-		Album{},
+		__OldAlbum{},
 	)
 	if err := step.Error; err != nil {
 		return fmt.Errorf("step auto migrate: %w", err)
@@ -352,7 +353,7 @@ func migrateAlbumCreatedAt(tx *gorm.DB, _ MigrationContext) error {
 
 func migrateAlbumRootDir(tx *gorm.DB, ctx MigrationContext) error {
 	step := tx.AutoMigrate(
-		Album{},
+		__OldAlbum{},
 	)
 	if err := step.Error; err != nil {
 		return fmt.Errorf("step auto migrate: %w", err)
@@ -447,13 +448,13 @@ func migrateUser(tx *gorm.DB, _ MigrationContext) error {
 
 func migrateStarRating(tx *gorm.DB, _ MigrationContext) error {
 	return tx.AutoMigrate(
-		Album{},
+		__OldAlbum{},
 		AlbumStar{},
 		AlbumRating{},
 		Artist{},
 		ArtistStar{},
 		ArtistRating{},
-		Track{},
+		__OldTrack{},
 		TrackStar{},
 		TrackRating{},
 	).
@@ -527,9 +528,15 @@ func migratePlaylistsToM3U(tx *gorm.DB, ctx MigrationContext) error {
 	locate := func(id specid.ID) string {
 		switch id.Type {
 		case specid.Track:
-			var track Track
-			tx.Preload("Album").Where("id=?", id.Value).Find(&track)
-			return track.AbsPath()
+			// the schema from before albums were renamed to folders
+			var row struct{ RootDir, LeftPath, RightPath, Filename string }
+			tx.Raw(`SELECT albums.root_dir, albums.left_path, albums.right_path, tracks.filename
+				FROM tracks JOIN albums ON albums.id=tracks.album_id
+				WHERE tracks.id=?`, id.Value).Scan(&row)
+			if row.Filename == "" {
+				return ""
+			}
+			return filepath.Join(row.RootDir, row.LeftPath, row.RightPath, row.Filename)
 		case specid.PodcastEpisode:
 			var pe PodcastEpisode
 			tx.Where("id=?", id.Value).Preload("Podcast").Find(&pe)
@@ -606,7 +613,7 @@ func migrateAlbumArtistsMany2Many(tx *gorm.DB, _ MigrationContext) error {
 
 	step = tx.AutoMigrate(
 		__OldAlbumArtist{},
-		Album{},
+		__OldAlbum{},
 		Artist{},
 	)
 	if err := step.Error; err != nil {
@@ -765,7 +772,7 @@ func migratePlaylistsPaths(tx *gorm.DB, ctx MigrationContext) error {
 }
 
 func migrateAlbumTagArtistString(tx *gorm.DB, _ MigrationContext) error {
-	return tx.AutoMigrate(Album{}).Error
+	return tx.AutoMigrate(__OldAlbum{}).Error
 }
 
 func migrateTrackArtists(tx *gorm.DB, _ MigrationContext) error {
@@ -843,7 +850,7 @@ func migrateAddExtraIndexes(tx *gorm.DB, _ MigrationContext) error {
 }
 
 func migrateAddReplayGainFields(tx *gorm.DB, _ MigrationContext) error {
-	return tx.AutoMigrate(Track{}).Error
+	return tx.AutoMigrate(__OldTrack{}).Error
 }
 
 func migrateTrackAddIndexOnAlbumID(tx *gorm.DB, _ MigrationContext) error {
@@ -878,20 +885,20 @@ func migrateAlbumAddIndexOnBrainzID(tx *gorm.DB, _ MigrationContext) error {
 
 func migrateAlbumCompilationReleaseType(tx *gorm.DB, _ MigrationContext) error {
 	return tx.AutoMigrate(
-		Album{},
+		__OldAlbum{},
 	).Error
 }
 
 func migrateAddLyrics(tx *gorm.DB, _ MigrationContext) error {
-	return tx.AutoMigrate(Track{}).Error
+	return tx.AutoMigrate(__OldTrack{}).Error
 }
 
 func migrateAddAlbumEmbeddedCoverTrackID(tx *gorm.DB, _ MigrationContext) error {
-	return tx.AutoMigrate(Album{}).Error
+	return tx.AutoMigrate(__OldAlbum{}).Error
 }
 
 func migrateAddTrackEmbeddedCover(tx *gorm.DB, _ MigrationContext) error {
-	return tx.AutoMigrate(Track{}).Error
+	return tx.AutoMigrate(__OldTrack{}).Error
 }
 
 func migrateAlbumAddIndexOnCreatedAt(tx *gorm.DB, _ MigrationContext) error {
@@ -941,7 +948,7 @@ func migrateUnifyCredits(tx *gorm.DB, _ MigrationContext) error {
 }
 
 func migrateAddTrackYear(tx *gorm.DB, _ MigrationContext) error {
-	step := tx.AutoMigrate(Track{})
+	step := tx.AutoMigrate(__OldTrack{})
 	if err := step.Error; err != nil {
 		return fmt.Errorf("step auto migrate: %w", err)
 	}
@@ -966,13 +973,13 @@ func migrateAddGenreInherited(tx *gorm.DB, _ MigrationContext) error {
 
 func migrateAddTrackIsrc(tx *gorm.DB, _ MigrationContext) error {
 	return tx.AutoMigrate(
-		Track{},
+		__OldTrack{},
 		TrackISRC{},
 	).Error
 }
 
 func migrateAddArtistCreditDisplay(tx *gorm.DB, _ MigrationContext) error {
-	return tx.AutoMigrate(Album{}, Track{}).Error
+	return tx.AutoMigrate(__OldAlbum{}, __OldTrack{}).Error
 }
 
 func migrateAddAlbumLabel(tx *gorm.DB, _ MigrationContext) error {
@@ -1071,7 +1078,7 @@ func migrateArtistInfoFieldsBySource(tx *gorm.DB, _ MigrationContext) error {
 }
 
 func migrateAlbumVersion(tx *gorm.DB, _ MigrationContext) error {
-	return tx.AutoMigrate(Album{}).Error
+	return tx.AutoMigrate(__OldAlbum{}).Error
 }
 
 func migrateAlbumInfoMusicBrainzDisambiguation(tx *gorm.DB, _ MigrationContext) error {
@@ -1086,7 +1093,7 @@ func migrateAlbumInfoMusicBrainzDisambiguation(tx *gorm.DB, _ MigrationContext) 
 }
 
 func migrateTrackComposer(tx *gorm.DB, _ MigrationContext) error {
-	return tx.AutoMigrate(Track{}).Error
+	return tx.AutoMigrate(__OldTrack{}).Error
 }
 
 func migrateAddPodcastEpisodeGUID(tx *gorm.DB, _ MigrationContext) error {
@@ -1133,5 +1140,92 @@ func migrateClearNegativeAudioProperties(tx *gorm.DB, _ MigrationContext) error 
 }
 
 func migrateAddAudioProperties(tx *gorm.DB, _ MigrationContext) error {
-	return tx.AutoMigrate(Track{}, PodcastEpisode{}).Error
+	return tx.AutoMigrate(__OldTrack{}, PodcastEpisode{}).Error
+}
+
+// migrateSplitFoldersAndAlbums renames the old albums table, which held one row per directory, to
+// folders, and adds a new albums table that the scanner groups from each track's own tags.
+//
+// folder stars and ratings are kept. album level data that the scanner derived from the first
+// track of each folder is dropped, and every track is marked to be read again, because the per
+// track album tags that the new albums are grouped from aren't stored yet.
+func migrateSplitFoldersAndAlbums(tx *gorm.DB, _ MigrationContext) error {
+	for _, table := range []string{"album_credits", "album_genres", "album_labels", "album_disc_titles", "album_infos"} {
+		if err := tx.Exec(fmt.Sprintf("DROP TABLE IF EXISTS %q", table)).Error; err != nil {
+			return fmt.Errorf("drop %s: %w", table, err)
+		}
+	}
+
+	// index names are global in sqlite, and the new albums table reuses some of these
+	if err := tx.Exec(`
+		DROP INDEX IF EXISTS idx_album_abs_path;
+		DROP INDEX IF EXISTS idx_albums_brainz_id;
+		DROP INDEX IF EXISTS idx_albums_created_at;
+		DROP INDEX IF EXISTS idx_albums_parent_id;
+		DROP INDEX IF EXISTS idx_tracks_album_id;
+	`).Error; err != nil {
+		return fmt.Errorf("drop indexes: %w", err)
+	}
+
+	for _, column := range []string{
+		"tag_title", "tag_title_u_dec", "tag_album_artist", "tag_album_artist_credit", "tag_brainz_id",
+		"tag_year", "tag_compilation", "tag_release_type", "tag_version",
+	} {
+		if !tx.Dialect().HasColumn("albums", column) {
+			continue
+		}
+		if err := tx.Exec(fmt.Sprintf("ALTER TABLE albums DROP COLUMN %q", column)).Error; err != nil {
+			return fmt.Errorf("drop albums.%s: %w", column, err)
+		}
+	}
+
+	// renaming a table also rewrites the REFERENCES clauses that point at it, so tracks, the star and
+	// rating tables, and the parent_id self reference all follow albums to folders
+	if err := tx.Exec(`
+		ALTER TABLE albums RENAME TO folders;
+		ALTER TABLE album_stars RENAME TO folder_stars;
+		ALTER TABLE folder_stars RENAME COLUMN album_id TO folder_id;
+		ALTER TABLE album_ratings RENAME TO folder_ratings;
+		ALTER TABLE folder_ratings RENAME COLUMN album_id TO folder_id;
+		ALTER TABLE tracks RENAME COLUMN album_id TO folder_id;
+	`).Error; err != nil {
+		return fmt.Errorf("rename to folders: %w", err)
+	}
+
+	// album_genres before albums, else gorm creates it as a bare many2many join table without the
+	// foreign keys
+	if err := tx.AutoMigrate(
+		Folder{},
+		FolderStar{},
+		FolderRating{},
+		AlbumGenre{},
+		Album{},
+		AlbumStar{},
+		AlbumRating{},
+		AlbumCredit{},
+		AlbumLabel{},
+		AlbumDiscTitle{},
+		AlbumInfo{},
+		Track{},
+		TrackLabel{},
+	).Error; err != nil {
+		return fmt.Errorf("auto migrate: %w", err)
+	}
+
+	if err := tx.Exec(`
+		CREATE INDEX IF NOT EXISTS idx_folders_parent_id ON "folders" (parent_id);
+		CREATE INDEX IF NOT EXISTS idx_folders_created_at ON "folders" (created_at);
+		CREATE INDEX IF NOT EXISTS idx_tracks_folder_id ON "tracks" (folder_id, length);
+		CREATE INDEX IF NOT EXISTS idx_tracks_album_id ON "tracks" (album_id, length);
+		CREATE INDEX IF NOT EXISTS idx_albums_brainz_id ON "albums" (tag_brainz_id);
+		CREATE INDEX IF NOT EXISTS idx_albums_created_at ON "albums" (created_at);
+	`).Error; err != nil {
+		return fmt.Errorf("create indexes: %w", err)
+	}
+
+	// the scanner reads a track again when its file is newer than updated_at
+	if err := tx.Exec(`UPDATE tracks SET updated_at=?`, time.Time{}).Error; err != nil {
+		return fmt.Errorf("mark tracks for reread: %w", err)
+	}
+	return nil
 }

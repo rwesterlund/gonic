@@ -45,7 +45,7 @@ func Locate(dbc *db.DB, id specid.ID) (Result, error) {
 	switch id.Type {
 	case specid.Track:
 		var track db.Track
-		return &track, dbc.Preload("Album").Where("id=?", id.Value).Find(&track).Error
+		return &track, dbc.Preload("Folder").Where("id=?", id.Value).Find(&track).Error
 	case specid.PodcastEpisode:
 		var pe db.PodcastEpisode
 		return &pe, dbc.Preload("Podcast").Where("id=? AND status=?", id.Value, db.PodcastEpisodeStatusCompleted).Find(&pe).Error
@@ -111,8 +111,8 @@ func Lookup(dbc *db.DB, musicPaths []string, podcastsPath string, path string) (
 	q := dbc.
 		Select("tracks.id").
 		Model(db.Track{}).
-		Where(`albums.root_dir=? AND albums.left_path=? AND albums.right_path=? AND tracks.filename=?`, musicPath, leftPath, rightPath, filename).
-		Joins(`JOIN albums ON tracks.album_id=albums.id`)
+		Where(`folders.root_dir=? AND folders.left_path=? AND folders.right_path=? AND tracks.filename=?`, musicPath, leftPath, rightPath, filename).
+		Joins(`JOIN folders ON tracks.folder_id=folders.id`)
 
 	var id int
 	if err := q.Row().Scan(&id); err != nil {

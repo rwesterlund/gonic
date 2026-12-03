@@ -285,7 +285,7 @@ type templateData struct {
 	// home
 	Stats                      db.Stats
 	RequestRoot                string
-	RecentFolders              []*db.Album
+	RecentFolders              []*db.Folder
 	AllUsers                   []*db.User
 	LastScanTime               time.Time
 	IsScanning                 bool

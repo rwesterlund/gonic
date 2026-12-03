@@ -9,21 +9,21 @@
       "bookmark": [
         {
           "entry": {
-            "id": "tr-11",
+            "id": "tr-17",
             "album": "comp",
-            "albumId": "al-17",
+            "albumId": "al-11",
             "artist": "artist-x",
-            "artistId": "ar-20",
+            "artistId": "ar-23",
             "artists": [
               {
-                "id": "ar-20",
+                "id": "ar-23",
                 "name": "artist-x"
               }
             ],
             "displayArtist": "artist-x",
             "albumArtists": [
               {
-                "id": "ar-19",
+                "id": "ar-22",
                 "name": "Various Artists"
               }
             ],
@@ -32,7 +32,7 @@
             "displayComposer": "",
             "bitRate": 100,
             "contentType": "audio/flac",
-            "coverArt": "tr-11",
+            "coverArt": "tr-17",
             "created": "2019-11-30T00:00:00Z",
             "duration": 100,
             "genre": "Rock",
@@ -43,7 +43,7 @@
             ],
             "isDir": false,
             "isVideo": false,
-            "parent": "al-17",
+            "parent": "al-11",
             "path": "various/comp/track-0.flac",
             "suffix": "flac",
             "title": "comp-track-0",

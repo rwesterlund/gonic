@@ -128,8 +128,8 @@ type Stats struct {
 func (db *DB) Stats() (Stats, error) {
 	var stats Stats
 	for _, q := range []*gorm.DB{
-		db.Model(Album{}).Count(&stats.Folders),
-		db.Model(AlbumCredit{}).Where("role=?", RoleAlbumArtist).Group("album_id").Count(&stats.Albums),
+		db.Model(Folder{}).Count(&stats.Folders),
+		db.Model(Album{}).Count(&stats.Albums),
 		db.Model(TrackCredit{}).Where("role=?", RoleArtist).Group("artist_id").Count(&stats.Artists),
 		db.Model(AlbumCredit{}).Where("role=?", RoleAlbumArtist).Group("artist_id").Count(&stats.AlbumArtists),
 		db.Model(Track{}).Count(&stats.Tracks),
@@ -276,9 +276,12 @@ type Track struct {
 	UpdatedAt            time.Time
 	Filename             string `gorm:"not null; unique_index:idx_folder_filename" sql:"default: null"`
 	FilenameUDec         string `sql:"default: null"`
+	Folder               *Folder
+	FolderID             int `gorm:"not null; unique_index:idx_folder_filename" sql:"default: null; type:int REFERENCES folders(id) ON DELETE CASCADE"`
 	Album                *Album
-	AlbumID              int            `gorm:"not null; unique_index:idx_folder_filename" sql:"default: null; type:int REFERENCES albums(id) ON DELETE CASCADE"`
+	AlbumID              *int           `sql:"default: null; type:int REFERENCES albums(id) ON DELETE SET NULL"` // nil when the track has no album tag
 	Credits              []*TrackCredit `gorm:"foreignkey:track_id"`
+	Labels               []*TrackLabel  `gorm:"foreignkey:track_id"`
 	Genres               []*Genre       `gorm:"many2many:track_genres"`
 	ISRCs                []*TrackISRC   `gorm:"foreignkey:track_id"`
 	Size                 int            `sql:"default: null"`
@@ -300,6 +303,17 @@ type Track struct {
 	TagBrainzID          string         `sql:"default: null"`
 	TagLyrics            string         `sql:"default: null"`
 	TagYear              int            `sql:"default: null"`
+
+	// the track's own album level tags. albums are grouped and aggregated from these, so they can be
+	// regrouped without reading files again
+	TagAlbum             string `sql:"default: null"`
+	TagAlbumArtist       string `sql:"default: null"`
+	TagAlbumArtistCredit string `sql:"default: null"` // set when ALBUMARTIST_CREDIT differs from ALBUMARTIST
+	TagAlbumBrainzID     string `sql:"default: null"`
+	TagCompilation       bool   `sql:"default: null"`
+	TagReleaseType       string `sql:"default: null"`
+	TagAlbumVersion      string `sql:"default: null"`
+	TagDiscSubtitle      string `sql:"default: null"`
 
 	ReplayGainTrackGain float32
 	ReplayGainTrackPeak float32
@@ -325,8 +339,16 @@ func (t *Track) SID() *specid.ID {
 	return &specid.ID{Type: specid.Track, Value: t.ID}
 }
 
+// AlbumSID returns nil if the track has no album.
 func (t *Track) AlbumSID() *specid.ID {
-	return &specid.ID{Type: specid.Album, Value: t.AlbumID}
+	if t.AlbumID == nil {
+		return nil
+	}
+	return &specid.ID{Type: specid.Album, Value: *t.AlbumID}
+}
+
+func (t *Track) FolderSID() *specid.ID {
+	return &specid.ID{Type: specid.Folder, Value: t.FolderID}
 }
 
 func (t *Track) Ext() string {
@@ -341,27 +363,20 @@ func (t *Track) MIME() string {
 	return mime.TypeByExtension(filepath.Ext(t.Filename))
 }
 
+// AbsPath needs the Folder preloaded, and returns "" otherwise.
 func (t *Track) AbsPath() string {
-	if t.Album == nil {
+	if t.Folder == nil {
 		return ""
 	}
-	return filepath.Join(
-		t.Album.RootDir,
-		t.Album.LeftPath,
-		t.Album.RightPath,
-		t.Filename,
-	)
+	return filepath.Join(t.Folder.AbsPath(), t.Filename)
 }
 
+// RelPath needs the Folder preloaded, and returns "" otherwise.
 func (t *Track) RelPath() string {
-	if t.Album == nil {
+	if t.Folder == nil {
 		return ""
 	}
-	return filepath.Join(
-		t.Album.LeftPath,
-		t.Album.RightPath,
-		t.Filename,
-	)
+	return filepath.Join(t.Folder.RelPath(), t.Filename)
 }
 
 type User struct {
@@ -392,19 +407,70 @@ type TrackPlay struct {
 	Length  int
 }
 
+// Folder is a directory on disk, under one of the music paths. each music path has a root
+// folder with an empty LeftPath, a RightPath of ".", and no parent.
+type Folder struct {
+	ID                   int `gorm:"primary_key"`
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
+	ModifiedAt           time.Time
+	LeftPath             string `gorm:"unique_index:idx_folder_abs_path"`
+	RightPath            string `gorm:"not null; unique_index:idx_folder_abs_path" sql:"default: null"`
+	RightPathUDec        string `sql:"default: null"`
+	Parent               *Folder
+	ParentID             int    `sql:"default: null; type:int REFERENCES folders(id) ON DELETE CASCADE"`
+	RootDir              string `gorm:"unique_index:idx_folder_abs_path" sql:"default: null"`
+	Cover                string `sql:"default: null"`                                                    // cover file name in this folder
+	EmbeddedCoverTrackID *int   `sql:"default: null; type:int REFERENCES tracks(id) ON DELETE SET NULL"` // a track in this folder with an embedded cover
+	Tracks               []*Track
+	FolderStar           *FolderStar
+	FolderRating         *FolderRating
+}
+
+func (f *Folder) SID() *specid.ID {
+	return &specid.ID{Type: specid.Folder, Value: f.ID}
+}
+
+// ParentSID returns nil for a root folder.
+func (f *Folder) ParentSID() *specid.ID {
+	if f.ParentID == 0 {
+		return nil
+	}
+	return &specid.ID{Type: specid.Folder, Value: f.ParentID}
+}
+
+func (f *Folder) EmbeddedCoverTrackSID() *specid.ID {
+	return &specid.ID{Type: specid.Track, Value: *f.EmbeddedCoverTrackID}
+}
+
+func (f *Folder) IndexRightPath() string {
+	if len(f.RightPathUDec) > 0 {
+		return f.RightPathUDec
+	}
+	return f.RightPath
+}
+
+func (f *Folder) AbsPath() string {
+	return filepath.Join(f.RootDir, f.LeftPath, f.RightPath)
+}
+
+func (f *Folder) RelPath() string {
+	return filepath.Join(f.LeftPath, f.RightPath)
+}
+
+// Album is an album as the tags describe it. its tracks can be spread over any number of folders
+// and music paths. the album level fields are aggregated from all of its tracks' tags.
 type Album struct {
 	ID                   int `gorm:"primary_key"`
 	CreatedAt            time.Time
 	UpdatedAt            time.Time
 	ModifiedAt           time.Time
-	LeftPath             string `gorm:"unique_index:idx_album_abs_path"`
-	RightPath            string `gorm:"not null; unique_index:idx_album_abs_path" sql:"default: null"`
-	RightPathUDec        string `sql:"default: null"`
-	Parent               *Album
-	ParentID             int            `sql:"default: null; type:int REFERENCES albums(id) ON DELETE CASCADE"`
-	RootDir              string         `gorm:"unique_index:idx_album_abs_path" sql:"default: null"`
+	GroupKey             string         `gorm:"not null; unique_index:idx_albums_group_key" sql:"default: null"` // see scanner/albums.go
+	TagKey               string         `gorm:"index:idx_albums_tag_key" sql:"default: null"`                    // normalised album artist and title, see scanner/albums.go
 	Genres               []*Genre       `gorm:"many2many:album_genres"`
-	Cover                string         `sql:"default: null"`
+	Cover                string         `sql:"default: null"`                                                     // cover file name in CoverFolder
+	CoverFolderID        *int           `sql:"default: null; type:int REFERENCES folders(id) ON DELETE SET NULL"` // the folder with most of the album's tracks that has a cover
+	CoverFolder          *Folder        `gorm:"foreignkey:CoverFolderID"`
 	EmbeddedCoverTrackID *int           `sql:"default: null; type:int REFERENCES tracks(id) ON DELETE SET NULL"`
 	Credits              []*AlbumCredit `gorm:"foreignkey:album_id"`
 	TagTitle             string         `sql:"default: null"`
@@ -427,19 +493,8 @@ func (a *Album) SID() *specid.ID {
 	return &specid.ID{Type: specid.Album, Value: a.ID}
 }
 
-func (a *Album) ParentSID() *specid.ID {
-	return &specid.ID{Type: specid.Album, Value: a.ParentID}
-}
-
 func (a *Album) EmbeddedCoverTrackSID() *specid.ID {
 	return &specid.ID{Type: specid.Track, Value: *a.EmbeddedCoverTrackID}
-}
-
-func (a *Album) IndexRightPath() string {
-	if len(a.RightPathUDec) > 0 {
-		return a.RightPathUDec
-	}
-	return a.RightPath
 }
 
 type PlayQueue struct {
@@ -517,6 +572,11 @@ type TrackISRC struct {
 	TrackID int    `gorm:"not null; unique_index:idx_isrc_track" sql:"default: null; type:int REFERENCES tracks(id) ON DELETE CASCADE"`
 }
 
+type TrackLabel struct {
+	TrackID int    `gorm:"not null; unique_index:idx_track_label" sql:"default: null; type:int REFERENCES tracks(id) ON DELETE CASCADE"`
+	Label   string `gorm:"not null; unique_index:idx_track_label" sql:"default: null"`
+}
+
 type AlbumLabel struct {
 	AlbumID int    `gorm:"not null; unique_index:idx_album_label" sql:"default: null; type:int REFERENCES albums(id) ON DELETE CASCADE"`
 	Label   string `gorm:"not null; unique_index:idx_album_label; index:idx_album_labels_label" sql:"default: null"`
@@ -544,6 +604,18 @@ type AlbumRating struct {
 	UserID  int `gorm:"primary_key; not null" sql:"default: null; type:int REFERENCES users(id) ON DELETE CASCADE"`
 	AlbumID int `gorm:"primary_key; not null" sql:"default: null; type:int REFERENCES albums(id) ON DELETE CASCADE"`
 	Rating  int `gorm:"not null; check:(rating >= 1 AND rating <= 5)"`
+}
+
+type FolderStar struct {
+	UserID   int `gorm:"primary_key; not null" sql:"default: null; type:int REFERENCES users(id) ON DELETE CASCADE"`
+	FolderID int `gorm:"primary_key; not null" sql:"default: null; type:int REFERENCES folders(id) ON DELETE CASCADE"`
+	StarDate time.Time
+}
+
+type FolderRating struct {
+	UserID   int `gorm:"primary_key; not null" sql:"default: null; type:int REFERENCES users(id) ON DELETE CASCADE"`
+	FolderID int `gorm:"primary_key; not null" sql:"default: null; type:int REFERENCES folders(id) ON DELETE CASCADE"`
+	Rating   int `gorm:"not null; check:(rating >= 1 AND rating <= 5)"`
 }
 
 type ArtistStar struct {

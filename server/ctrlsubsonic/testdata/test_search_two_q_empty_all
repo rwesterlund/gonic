@@ -8,44 +8,82 @@
     "searchResult2": {
       "artist": [
         {
-          "id": "al-2",
-          "parent": "al-1",
+          "id": "fo-2",
+          "parent": "fo-1",
           "name": "artist-a"
         },
         {
-          "id": "al-5",
-          "parent": "al-1",
+          "id": "fo-5",
+          "parent": "fo-1",
           "name": "artist-b"
         },
         {
-          "id": "al-7",
-          "parent": "al-1",
+          "id": "fo-7",
+          "parent": "fo-1",
           "name": "collab-ab"
         },
         {
-          "id": "al-9",
-          "parent": "al-1",
+          "id": "fo-9",
+          "parent": "fo-1",
           "name": "split-ab"
         },
         {
-          "id": "al-11",
-          "parent": "al-1",
+          "id": "fo-11",
+          "parent": "fo-1",
           "name": "ärtist-c"
         },
         {
-          "id": "al-14",
-          "parent": "al-13",
+          "id": "fo-14",
+          "parent": "fo-13",
           "name": "artist-a"
         },
         {
-          "id": "al-16",
-          "parent": "al-13",
+          "id": "fo-16",
+          "parent": "fo-13",
+          "name": "artist-s"
+        },
+        {
+          "id": "fo-20",
+          "parent": "fo-13",
+          "name": "jazz"
+        },
+        {
+          "id": "fo-21",
+          "parent": "fo-13",
           "name": "various"
         }
       ],
       "album": [
         {
-          "id": "al-3",
+          "id": "fo-1",
+          "album": "m-0",
+          "artist": "",
+          "artists": [],
+          "displayArtist": "",
+          "albumArtists": [],
+          "displayAlbumArtist": "",
+          "contributors": [],
+          "displayComposer": "",
+          "created": "2019-11-30T00:00:00Z",
+          "duration": 100,
+          "genre": "Rock",
+          "genres": [
+            {
+              "name": "Rock"
+            }
+          ],
+          "isDir": true,
+          "isVideo": false,
+          "title": "m-0",
+          "mediaType": "album",
+          "year": 2021,
+          "musicBrainzId": "",
+          "isrc": [],
+          "replayGain": null,
+          "played": ""
+        },
+        {
+          "id": "fo-3",
           "album": "album-aa",
           "artist": "artist-a",
           "artists": [],
@@ -60,14 +98,11 @@
           "genres": [
             {
               "name": "Rock"
-            },
-            {
-              "name": "Pop"
             }
           ],
           "isDir": true,
           "isVideo": false,
-          "parent": "al-2",
+          "parent": "fo-2",
           "title": "album-aa",
           "mediaType": "album",
           "year": 2018,
@@ -80,7 +115,7 @@
           "played": ""
         },
         {
-          "id": "al-4",
+          "id": "fo-4",
           "album": "album-ab",
           "artist": "artist-a",
           "artists": [],
@@ -89,21 +124,18 @@
           "displayAlbumArtist": "artist-a",
           "contributors": [],
           "displayComposer": "",
-          "coverArt": "al-4",
+          "coverArt": "fo-4",
           "created": "2019-11-30T00:00:00Z",
           "duration": 200,
-          "genre": "Rock",
+          "genre": "Pop",
           "genres": [
-            {
-              "name": "Rock"
-            },
             {
               "name": "Pop"
             }
           ],
           "isDir": true,
           "isVideo": false,
-          "parent": "al-2",
+          "parent": "fo-2",
           "title": "album-ab",
           "mediaType": "album",
           "year": 2019,
@@ -114,7 +146,7 @@
           "played": ""
         },
         {
-          "id": "al-6",
+          "id": "fo-6",
           "album": "album-ba",
           "artist": "artist-b",
           "artists": [],
@@ -133,7 +165,7 @@
           ],
           "isDir": true,
           "isVideo": false,
-          "parent": "al-5",
+          "parent": "fo-5",
           "title": "album-ba",
           "mediaType": "album",
           "year": 2017,
@@ -143,7 +175,7 @@
           "played": ""
         },
         {
-          "id": "al-8",
+          "id": "fo-8",
           "album": "album-collab",
           "artist": "collab-ab",
           "artists": [],
@@ -162,7 +194,7 @@
           ],
           "isDir": true,
           "isVideo": false,
-          "parent": "al-7",
+          "parent": "fo-7",
           "title": "album-collab",
           "mediaType": "album",
           "year": 2021,
@@ -173,37 +205,7 @@
           "played": ""
         },
         {
-          "id": "al-8",
-          "album": "album-collab",
-          "artist": "collab-ab",
-          "artists": [],
-          "displayArtist": "collab-ab",
-          "albumArtists": [],
-          "displayAlbumArtist": "collab-ab",
-          "contributors": [],
-          "displayComposer": "",
-          "created": "2019-11-30T00:00:00Z",
-          "duration": 100,
-          "genre": "Pop",
-          "genres": [
-            {
-              "name": "Pop"
-            }
-          ],
-          "isDir": true,
-          "isVideo": false,
-          "parent": "al-7",
-          "title": "album-collab",
-          "mediaType": "album",
-          "year": 2021,
-          "musicBrainzId": "",
-          "isrc": [],
-          "starred": "2020-06-02T12:00:00Z",
-          "replayGain": null,
-          "played": ""
-        },
-        {
-          "id": "al-10",
+          "id": "fo-10",
           "album": "album-split",
           "artist": "split-ab",
           "artists": [],
@@ -222,7 +224,7 @@
           ],
           "isDir": true,
           "isVideo": false,
-          "parent": "al-9",
+          "parent": "fo-9",
           "title": "album-split",
           "mediaType": "album",
           "year": 2023,
@@ -232,36 +234,7 @@
           "played": ""
         },
         {
-          "id": "al-10",
-          "album": "album-split",
-          "artist": "split-ab",
-          "artists": [],
-          "displayArtist": "split-ab",
-          "albumArtists": [],
-          "displayAlbumArtist": "split-ab",
-          "contributors": [],
-          "displayComposer": "",
-          "created": "2019-11-30T00:00:00Z",
-          "duration": 100,
-          "genre": "Pop",
-          "genres": [
-            {
-              "name": "Pop"
-            }
-          ],
-          "isDir": true,
-          "isVideo": false,
-          "parent": "al-9",
-          "title": "album-split",
-          "mediaType": "album",
-          "year": 2023,
-          "musicBrainzId": "",
-          "isrc": [],
-          "replayGain": null,
-          "played": ""
-        },
-        {
-          "id": "al-12",
+          "id": "fo-12",
           "album": "album-ca",
           "artist": "ärtist-c",
           "artists": [],
@@ -280,7 +253,7 @@
           ],
           "isDir": true,
           "isVideo": false,
-          "parent": "al-11",
+          "parent": "fo-11",
           "title": "album-ca",
           "mediaType": "album",
           "year": 2016,
@@ -290,7 +263,7 @@
           "played": ""
         },
         {
-          "id": "al-15",
+          "id": "fo-15",
           "album": "album-cross",
           "artist": "artist-a",
           "artists": [],
@@ -309,7 +282,7 @@
           ],
           "isDir": true,
           "isVideo": false,
-          "parent": "al-14",
+          "parent": "fo-14",
           "title": "album-cross",
           "mediaType": "album",
           "year": 2022,
@@ -319,18 +292,17 @@
           "played": ""
         },
         {
-          "id": "al-17",
-          "album": "comp",
-          "artist": "various",
+          "id": "fo-18",
+          "album": "CD1",
+          "artist": "album-discs",
           "artists": [],
-          "displayArtist": "various",
+          "displayArtist": "album-discs",
           "albumArtists": [],
-          "displayAlbumArtist": "various",
+          "displayAlbumArtist": "album-discs",
           "contributors": [],
           "displayComposer": "",
-          "coverArt": "tr-11",
           "created": "2019-11-30T00:00:00Z",
-          "duration": 200,
+          "duration": 100,
           "genre": "Rock",
           "genres": [
             {
@@ -339,32 +311,98 @@
           ],
           "isDir": true,
           "isVideo": false,
-          "parent": "al-16",
-          "title": "comp",
+          "parent": "fo-17",
+          "title": "CD1",
           "mediaType": "album",
-          "year": 2020,
+          "year": 2012,
           "musicBrainzId": "",
           "isrc": [],
           "replayGain": null,
           "played": ""
         },
         {
-          "id": "al-18",
-          "artist": "artist-a",
+          "id": "fo-19",
+          "album": "CD2",
+          "artist": "album-discs",
           "artists": [],
-          "displayArtist": "artist-a",
+          "displayArtist": "album-discs",
           "albumArtists": [],
-          "displayAlbumArtist": "artist-a",
+          "displayAlbumArtist": "album-discs",
           "contributors": [],
           "displayComposer": "",
           "created": "2019-11-30T00:00:00Z",
-          "genres": [],
+          "duration": 100,
+          "genre": "Rock",
+          "genres": [
+            {
+              "name": "Rock"
+            }
+          ],
           "isDir": true,
           "isVideo": false,
-          "parent": "al-2",
-          "title": "empty-album",
+          "parent": "fo-17",
+          "title": "CD2",
+          "mediaType": "album",
+          "year": 2012,
+          "musicBrainzId": "",
+          "isrc": [],
+          "replayGain": null,
+          "played": ""
+        },
+        {
+          "id": "fo-20",
+          "album": "jazz",
+          "artist": "",
+          "artists": [],
+          "displayArtist": "",
+          "albumArtists": [],
+          "displayAlbumArtist": "",
+          "contributors": [],
+          "displayComposer": "",
+          "created": "2019-11-30T00:00:00Z",
+          "duration": 300,
+          "genre": "Jazz",
+          "genres": [
+            {
+              "name": "Jazz"
+            }
+          ],
+          "isDir": true,
+          "isVideo": false,
+          "parent": "fo-13",
+          "title": "jazz",
           "mediaType": "album",
           "year": 2015,
+          "musicBrainzId": "",
+          "isrc": [],
+          "replayGain": null,
+          "played": ""
+        },
+        {
+          "id": "fo-22",
+          "album": "comp",
+          "artist": "various",
+          "artists": [],
+          "displayArtist": "various",
+          "albumArtists": [],
+          "displayAlbumArtist": "various",
+          "contributors": [],
+          "displayComposer": "",
+          "coverArt": "tr-17",
+          "created": "2019-11-30T00:00:00Z",
+          "duration": 200,
+          "genre": "Jazz",
+          "genres": [
+            {
+              "name": "Jazz"
+            }
+          ],
+          "isDir": true,
+          "isVideo": false,
+          "parent": "fo-21",
+          "title": "comp",
+          "mediaType": "album",
+          "year": 2020,
           "musicBrainzId": "",
           "isrc": [],
           "replayGain": null,
@@ -374,8 +412,49 @@
       "song": [
         {
           "id": "tr-1",
+          "artist": "artist-a",
+          "artistId": "ar-1",
+          "artists": [
+            {
+              "id": "ar-1",
+              "name": "artist-a"
+            }
+          ],
+          "displayArtist": "artist-a",
+          "albumArtists": [],
+          "displayAlbumArtist": "",
+          "contributors": [],
+          "displayComposer": "",
+          "bitRate": 100,
+          "contentType": "audio/flac",
+          "created": "2019-11-30T00:00:00Z",
+          "duration": 100,
+          "genre": "Rock",
+          "genres": [
+            {
+              "name": "Rock"
+            }
+          ],
+          "isDir": false,
+          "isVideo": false,
+          "parent": "fo-1",
+          "path": "root-track.flac",
+          "suffix": "flac",
+          "title": "root-track",
+          "track": 1,
+          "discNumber": 1,
+          "type": "music",
+          "mediaType": "song",
+          "year": 2021,
+          "musicBrainzId": "",
+          "isrc": [],
+          "replayGain": null,
+          "played": ""
+        },
+        {
+          "id": "tr-2",
           "album": "album-aa",
-          "albumId": "al-3",
+          "albumId": "al-1",
           "artist": "artist-a",
           "artistId": "ar-1",
           "artists": [
@@ -404,7 +483,7 @@
           ],
           "isDir": false,
           "isVideo": false,
-          "parent": "al-3",
+          "parent": "fo-3",
           "path": "artist-a/album-aa/track-0.flac",
           "suffix": "flac",
           "title": "title-0",
@@ -425,9 +504,9 @@
           "played": "2020-07-01T12:00:00Z"
         },
         {
-          "id": "tr-2",
+          "id": "tr-3",
           "album": "album-aa",
-          "albumId": "al-3",
+          "albumId": "al-1",
           "artist": "artist-a",
           "artistId": "ar-1",
           "artists": [
@@ -453,7 +532,7 @@
           ],
           "isDir": false,
           "isVideo": false,
-          "parent": "al-3",
+          "parent": "fo-3",
           "path": "artist-a/album-aa/track-1.flac",
           "suffix": "flac",
           "title": "title-1",
@@ -474,9 +553,9 @@
           "played": "2020-07-01T12:00:00Z"
         },
         {
-          "id": "tr-3",
+          "id": "tr-4",
           "album": "album-aa",
-          "albumId": "al-3",
+          "albumId": "al-1",
           "artist": "artist-a",
           "artistId": "ar-1",
           "artists": [
@@ -502,7 +581,7 @@
           ],
           "isDir": false,
           "isVideo": false,
-          "parent": "al-3",
+          "parent": "fo-3",
           "path": "artist-a/album-aa/track-2.flac",
           "suffix": "flac",
           "title": "title-2",
@@ -523,9 +602,9 @@
           "played": "2020-07-01T12:00:00Z"
         },
         {
-          "id": "tr-4",
+          "id": "tr-5",
           "album": "album-ab",
-          "albumId": "al-4",
+          "albumId": "al-2",
           "artist": "artist-a",
           "artistId": "ar-1",
           "artists": [
@@ -541,7 +620,7 @@
           "displayComposer": "",
           "bitRate": 100,
           "contentType": "audio/flac",
-          "coverArt": "al-4",
+          "coverArt": "fo-4",
           "created": "2019-11-30T00:00:00Z",
           "duration": 100,
           "genre": "Rock",
@@ -555,7 +634,7 @@
           ],
           "isDir": false,
           "isVideo": false,
-          "parent": "al-4",
+          "parent": "fo-4",
           "path": "artist-a/album-ab/d1-track-0.flac",
           "suffix": "flac",
           "title": "rich-title-d1",
@@ -574,9 +653,9 @@
           "played": "2020-08-02T12:00:00Z"
         },
         {
-          "id": "tr-5",
+          "id": "tr-6",
           "album": "album-ab",
-          "albumId": "al-4",
+          "albumId": "al-2",
           "artist": "artist-a",
           "artistId": "ar-1",
           "artists": [
@@ -592,7 +671,7 @@
           "displayComposer": "Composer C!",
           "bitRate": 100,
           "contentType": "audio/flac",
-          "coverArt": "al-4",
+          "coverArt": "fo-4",
           "created": "2019-11-30T00:00:00Z",
           "duration": 100,
           "genre": "Pop",
@@ -603,7 +682,7 @@
           ],
           "isDir": false,
           "isVideo": false,
-          "parent": "al-4",
+          "parent": "fo-4",
           "path": "artist-a/album-ab/d2-track-0.flac",
           "suffix": "flac",
           "title": "rich-title-d2",
@@ -619,9 +698,9 @@
           "played": "2020-08-02T12:00:00Z"
         },
         {
-          "id": "tr-6",
+          "id": "tr-7",
           "album": "album-ba",
-          "albumId": "al-6",
+          "albumId": "al-3",
           "artist": "The Mighty B",
           "artistId": "ar-17",
           "artists": [
@@ -647,7 +726,7 @@
           ],
           "isDir": false,
           "isVideo": false,
-          "parent": "al-6",
+          "parent": "fo-6",
           "path": "artist-b/album-ba/track-0.flac",
           "suffix": "flac",
           "title": "track-ba",
@@ -662,9 +741,9 @@
           "played": ""
         },
         {
-          "id": "tr-7",
+          "id": "tr-8",
           "album": "album-collab",
-          "albumId": "al-8",
+          "albumId": "al-4",
           "artist": "Artist A!",
           "artistId": "ar-1",
           "artists": [
@@ -694,7 +773,7 @@
           ],
           "isDir": false,
           "isVideo": false,
-          "parent": "al-8",
+          "parent": "fo-8",
           "path": "collab-ab/album-collab/track-0.flac",
           "suffix": "flac",
           "title": "collab-track",
@@ -709,9 +788,9 @@
           "played": ""
         },
         {
-          "id": "tr-8",
+          "id": "tr-9",
           "album": "album-split",
-          "albumId": "al-10",
+          "albumId": "al-5",
           "artist": "artist-a",
           "artistId": "ar-1",
           "artists": [
@@ -741,7 +820,7 @@
           ],
           "isDir": false,
           "isVideo": false,
-          "parent": "al-10",
+          "parent": "fo-10",
           "path": "split-ab/album-split/track-0.flac",
           "suffix": "flac",
           "title": "split-track",
@@ -756,9 +835,9 @@
           "played": ""
         },
         {
-          "id": "tr-9",
+          "id": "tr-10",
           "album": "album-ca",
-          "albumId": "al-12",
+          "albumId": "al-6",
           "artist": "ärtist-c",
           "artistId": "ar-18",
           "artists": [
@@ -784,7 +863,7 @@
           ],
           "isDir": false,
           "isVideo": false,
-          "parent": "al-12",
+          "parent": "fo-12",
           "path": "ärtist-c/album-ca/track-0.flac",
           "suffix": "flac",
           "title": "track-ca",
@@ -799,9 +878,9 @@
           "played": ""
         },
         {
-          "id": "tr-10",
+          "id": "tr-11",
           "album": "album-cross",
-          "albumId": "al-15",
+          "albumId": "al-7",
           "artist": "artist-a",
           "artistId": "ar-1",
           "artists": [
@@ -827,7 +906,7 @@
           ],
           "isDir": false,
           "isVideo": false,
-          "parent": "al-15",
+          "parent": "fo-15",
           "path": "artist-a/album-cross/track-0.flac",
           "suffix": "flac",
           "title": "cross-track",
@@ -842,25 +921,24 @@
           "played": ""
         },
         {
-          "id": "tr-11",
-          "album": "comp",
-          "albumId": "al-17",
-          "artist": "artist-x",
-          "artistId": "ar-20",
+          "id": "tr-12",
+          "album": "album-discs",
+          "albumId": "al-8",
+          "artist": "artist-s",
+          "artistId": "ar-19",
           "artists": [
             {
-              "id": "ar-20",
-              "name": "artist-x"
+              "id": "ar-19",
+              "name": "artist-s"
             }
           ],
-          "displayArtist": "artist-x",
+          "displayArtist": "artist-s",
           "albumArtists": [],
           "displayAlbumArtist": "",
           "contributors": [],
           "displayComposer": "",
           "bitRate": 100,
           "contentType": "audio/flac",
-          "coverArt": "tr-11",
           "created": "2019-11-30T00:00:00Z",
           "duration": 100,
           "genre": "Rock",
@@ -871,7 +949,223 @@
           ],
           "isDir": false,
           "isVideo": false,
-          "parent": "al-17",
+          "parent": "fo-18",
+          "path": "artist-s/album-discs/CD1/track-0.flac",
+          "suffix": "flac",
+          "title": "disc-track-1",
+          "track": 1,
+          "discNumber": 1,
+          "type": "music",
+          "mediaType": "song",
+          "year": 2012,
+          "musicBrainzId": "",
+          "isrc": [],
+          "replayGain": null,
+          "played": ""
+        },
+        {
+          "id": "tr-13",
+          "album": "album-discs",
+          "albumId": "al-8",
+          "artist": "artist-s",
+          "artistId": "ar-19",
+          "artists": [
+            {
+              "id": "ar-19",
+              "name": "artist-s"
+            }
+          ],
+          "displayArtist": "artist-s",
+          "albumArtists": [],
+          "displayAlbumArtist": "",
+          "contributors": [],
+          "displayComposer": "",
+          "bitRate": 100,
+          "contentType": "audio/flac",
+          "created": "2019-11-30T00:00:00Z",
+          "duration": 100,
+          "genre": "Rock",
+          "genres": [
+            {
+              "name": "Rock"
+            }
+          ],
+          "isDir": false,
+          "isVideo": false,
+          "parent": "fo-19",
+          "path": "artist-s/album-discs/CD2/track-0.flac",
+          "suffix": "flac",
+          "title": "disc-track-2",
+          "track": 1,
+          "discNumber": 2,
+          "type": "music",
+          "mediaType": "song",
+          "year": 2012,
+          "musicBrainzId": "",
+          "isrc": [],
+          "replayGain": null,
+          "played": ""
+        },
+        {
+          "id": "tr-14",
+          "album": "album-j1",
+          "albumId": "al-9",
+          "artist": "artist-j1",
+          "artistId": "ar-20",
+          "artists": [
+            {
+              "id": "ar-20",
+              "name": "artist-j1"
+            }
+          ],
+          "displayArtist": "artist-j1",
+          "albumArtists": [],
+          "displayAlbumArtist": "",
+          "contributors": [],
+          "displayComposer": "",
+          "bitRate": 100,
+          "contentType": "audio/flac",
+          "created": "2019-11-30T00:00:00Z",
+          "duration": 100,
+          "genre": "Jazz",
+          "genres": [
+            {
+              "name": "Jazz"
+            }
+          ],
+          "isDir": false,
+          "isVideo": false,
+          "parent": "fo-20",
+          "path": "jazz/j-0.flac",
+          "suffix": "flac",
+          "title": "jazz-track-0",
+          "track": 1,
+          "discNumber": 1,
+          "type": "music",
+          "mediaType": "song",
+          "year": 2015,
+          "musicBrainzId": "",
+          "isrc": [],
+          "replayGain": null,
+          "played": ""
+        },
+        {
+          "id": "tr-15",
+          "album": "album-j2",
+          "albumId": "al-10",
+          "artist": "artist-j2",
+          "artistId": "ar-21",
+          "artists": [
+            {
+              "id": "ar-21",
+              "name": "artist-j2"
+            }
+          ],
+          "displayArtist": "artist-j2",
+          "albumArtists": [],
+          "displayAlbumArtist": "",
+          "contributors": [],
+          "displayComposer": "",
+          "bitRate": 100,
+          "contentType": "audio/flac",
+          "created": "2019-11-30T00:00:00Z",
+          "duration": 100,
+          "genre": "Jazz",
+          "genres": [
+            {
+              "name": "Jazz"
+            }
+          ],
+          "isDir": false,
+          "isVideo": false,
+          "parent": "fo-20",
+          "path": "jazz/j-1.flac",
+          "suffix": "flac",
+          "title": "jazz-track-1",
+          "track": 2,
+          "discNumber": 1,
+          "type": "music",
+          "mediaType": "song",
+          "year": 2015,
+          "musicBrainzId": "",
+          "isrc": [],
+          "replayGain": null,
+          "played": ""
+        },
+        {
+          "id": "tr-16",
+          "album": "album-j2",
+          "albumId": "al-10",
+          "artist": "artist-j2",
+          "artistId": "ar-21",
+          "artists": [
+            {
+              "id": "ar-21",
+              "name": "artist-j2"
+            }
+          ],
+          "displayArtist": "artist-j2",
+          "albumArtists": [],
+          "displayAlbumArtist": "",
+          "contributors": [],
+          "displayComposer": "",
+          "bitRate": 100,
+          "contentType": "audio/flac",
+          "created": "2019-11-30T00:00:00Z",
+          "duration": 100,
+          "genre": "Jazz",
+          "genres": [
+            {
+              "name": "Jazz"
+            }
+          ],
+          "isDir": false,
+          "isVideo": false,
+          "parent": "fo-20",
+          "path": "jazz/j-2.flac",
+          "suffix": "flac",
+          "title": "jazz-track-2",
+          "track": 3,
+          "discNumber": 1,
+          "type": "music",
+          "mediaType": "song",
+          "year": 2015,
+          "musicBrainzId": "",
+          "isrc": [],
+          "replayGain": null,
+          "played": ""
+        },
+        {
+          "id": "tr-17",
+          "album": "comp",
+          "albumId": "al-11",
+          "artist": "artist-x",
+          "artistId": "ar-23",
+          "artists": [
+            {
+              "id": "ar-23",
+              "name": "artist-x"
+            }
+          ],
+          "displayArtist": "artist-x",
+          "albumArtists": [],
+          "displayAlbumArtist": "",
+          "contributors": [],
+          "displayComposer": "",
+          "bitRate": 100,
+          "contentType": "audio/flac",
+          "coverArt": "tr-17",
+          "created": "2019-11-30T00:00:00Z",
+          "duration": 100,
+          "genre": "Rock",
+          "genres": [
+            {
+              "name": "Rock"
+            }
+          ],
+          "isDir": false,
+          "isVideo": false,
+          "parent": "fo-22",
           "path": "various/comp/track-0.flac",
           "suffix": "flac",
           "title": "comp-track-0",
@@ -886,14 +1180,14 @@
           "played": ""
         },
         {
-          "id": "tr-12",
+          "id": "tr-18",
           "album": "comp",
-          "albumId": "al-17",
+          "albumId": "al-11",
           "artist": "artist-y",
-          "artistId": "ar-21",
+          "artistId": "ar-24",
           "artists": [
             {
-              "id": "ar-21",
+              "id": "ar-24",
               "name": "artist-y"
             }
           ],
@@ -904,7 +1198,7 @@
           "displayComposer": "",
           "bitRate": 100,
           "contentType": "audio/flac",
-          "coverArt": "tr-11",
+          "coverArt": "tr-17",
           "created": "2019-11-30T00:00:00Z",
           "duration": 100,
           "genre": "Jazz",
@@ -915,7 +1209,7 @@
           ],
           "isDir": false,
           "isVideo": false,
-          "parent": "al-17",
+          "parent": "fo-22",
           "path": "various/comp/track-1.flac",
           "suffix": "flac",
           "title": "comp-track-1",

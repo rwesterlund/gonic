@@ -160,8 +160,19 @@ func coverFor(dbc *db.DB, artistInfoCache *artistinfocache.ArtistInfoCache, play
 	case specid.Track:
 		path, err = coverPathForTrack(dbc, id.Value)
 		return path, func() (io.ReadCloser, error) { return coverForTrack(tagReader, path) }, err
-	case specid.Album:
-		path, err = coverPathForAlbum(dbc, id.Value)
+	case specid.Folder, specid.Album:
+		var trackPath string
+		if id.Type == specid.Folder {
+			path, trackPath, err = coverPathsForFolder(dbc, id.Value)
+		} else {
+			path, trackPath, err = coverPathsForAlbum(dbc, id.Value)
+		}
+		if err == nil && path == "" {
+			if trackPath == "" {
+				return "", nil, errCoverEmpty
+			}
+			return trackPath, func() (io.ReadCloser, error) { return coverForTrack(tagReader, trackPath) }, nil
+		}
 	case specid.Podcast:
 		path, err = coverPathForPodcast(dbc, id.Value)
 	case specid.PodcastEpisode:
@@ -174,19 +185,46 @@ func coverFor(dbc *db.DB, artistInfoCache *artistinfocache.ArtistInfoCache, play
 	return path, func() (io.ReadCloser, error) { return os.Open(path) }, err //nolint:gosec // path is from db, populated by scanner, or validated via SafeJoin
 }
 
-func coverPathForAlbum(dbc *db.DB, id int) (string, error) {
-	var folder db.Album
-	err := dbc.DB.
-		Select("id, root_dir, left_path, right_path, cover").
+// coverPathsForFolder returns the folder's cover file, or else the path of a track in it with an
+// embedded cover. both are empty if it has neither.
+func coverPathsForFolder(dbc *db.DB, id int) (coverPath, trackPath string, err error) {
+	var folder db.Folder
+	err = dbc.DB.
+		Select("id, root_dir, left_path, right_path, cover, embedded_cover_track_id").
 		First(&folder, id).
 		Error
 	if err != nil {
-		return "", fmt.Errorf("select album: %w", err)
+		return "", "", fmt.Errorf("select folder: %w", err)
 	}
-	if folder.Cover == "" {
-		return "", errCoverEmpty
+	if folder.Cover != "" {
+		return filepath.Join(folder.AbsPath(), folder.Cover), "", nil
 	}
-	return filepath.Join(folder.RootDir, folder.LeftPath, folder.RightPath, folder.Cover), nil
+	if folder.EmbeddedCoverTrackID != nil {
+		trackPath, err = coverPathForTrack(dbc, *folder.EmbeddedCoverTrackID)
+		return "", trackPath, err
+	}
+	return "", "", nil
+}
+
+// coverPathsForAlbum is coverPathsForFolder for a tag album, whose cover file is in its cover folder.
+func coverPathsForAlbum(dbc *db.DB, id int) (coverPath, trackPath string, err error) {
+	var album db.Album
+	err = dbc.DB.
+		Select("id, cover, cover_folder_id, embedded_cover_track_id").
+		Preload("CoverFolder").
+		First(&album, id).
+		Error
+	if err != nil {
+		return "", "", fmt.Errorf("select album: %w", err)
+	}
+	if album.Cover != "" && album.CoverFolder != nil {
+		return filepath.Join(album.CoverFolder.AbsPath(), album.Cover), "", nil
+	}
+	if album.EmbeddedCoverTrackID != nil {
+		trackPath, err = coverPathForTrack(dbc, *album.EmbeddedCoverTrackID)
+		return "", trackPath, err
+	}
+	return "", "", nil
 }
 
 func coverForArtist(artistInfoCache *artistinfocache.ArtistInfoCache, id int) (io.ReadCloser, error) {
@@ -240,7 +278,7 @@ func coverPathForPodcastEpisode(dbc *db.DB, id int) (string, error) {
 func coverPathForTrack(dbc *db.DB, id int) (string, error) {
 	var tr db.Track
 	err := dbc.
-		Preload("Album").
+		Preload("Folder").
 		First(&tr, id).
 		Error
 	if err != nil {

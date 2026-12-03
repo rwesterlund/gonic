@@ -43,7 +43,7 @@ func TestUpdateLastFMLanguage(t *testing.T) {
 			require.NoError(t, dbc.SetSetting(db.LastFMLanguage, tc.previous))
 
 			artist := db.Artist{Name: "artist"}
-			album := db.Album{RightPath: "album", TagAlbumArtist: "artist", TagTitle: "album"}
+			album := db.Album{GroupKey: "test:album", TagAlbumArtist: "artist", TagTitle: "album"}
 			require.NoError(t, dbc.Create(&artist).Error)
 			require.NoError(t, dbc.Create(&album).Error)
 			require.NoError(t, dbc.Create(&db.ArtistInfo{ID: artist.ID, LastFMBiography: "cached biography"}).Error)

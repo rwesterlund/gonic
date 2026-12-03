@@ -72,24 +72,22 @@ func (c *Controller) ServeScrobble(r *http.Request) *spec.Response {
 	switch id.Type {
 	case specid.Track:
 		var track db.Track
-		if err := c.dbc.Preload("Album").First(&track, id.Value).Error; err != nil {
+		if err := c.dbc.First(&track, id.Value).Error; err != nil {
 			return spec.NewError(0, "error finding track: %v", err)
 		}
-		if track.Album == nil {
-			return spec.NewError(0, "track has no album %d", track.ID)
-		}
 
+		// the track's own album tags, which is what the scrobbler would see in the file
 		scrobbleTrack.Track = track.TagTitle
 		scrobbleTrack.Artist = track.TagTrackArtist
-		scrobbleTrack.Album = track.Album.TagTitle
-		scrobbleTrack.AlbumArtist = track.Album.TagAlbumArtist
+		scrobbleTrack.Album = track.TagAlbum
+		scrobbleTrack.AlbumArtist = track.TagAlbumArtist
 		scrobbleTrack.TrackNumber = uint(track.TagTrackNumber)
 		scrobbleTrack.Duration = time.Second * time.Duration(track.Length)
 		if validUUID(track.TagBrainzID) {
 			scrobbleTrack.MusicBrainzID = track.TagBrainzID
 		}
-		if validUUID(track.Album.TagBrainzID) {
-			scrobbleTrack.MusicBrainzReleaseID = track.Album.TagBrainzID
+		if validUUID(track.TagAlbumBrainzID) {
+			scrobbleTrack.MusicBrainzReleaseID = track.TagAlbumBrainzID
 		}
 
 		if err := scrobbleStatsUpdateTrack(c.dbc, &track, user.ID, optStamp, optSubmission); err != nil {
@@ -238,7 +236,7 @@ func (c *Controller) ServeGetPlayQueue(r *http.Request) *spec.Response {
 				return spec.NewError(0, "error finding track")
 			}
 			if track.ID != 0 {
-				tc := spec.NewTCTrackByFolder(&track, track.Album)
+				tc := spec.NewTCTrackByFolder(&track, track.Folder)
 				tc.TranscodeMeta = transcodeMeta
 				sub.PlayQueue.List = append(sub.PlayQueue.List, tc)
 			}
@@ -329,19 +327,20 @@ func (c *Controller) ServeGetRandomSongs(r *http.Request) *spec.Response {
 	q := c.dbc.DB.
 		Scopes(spec.LoadTrackByTags(user.ID)).
 		Limit(params.GetOrInt("size", 10)).
-		Joins("JOIN albums ON tracks.album_id=albums.id").
 		Order(gorm.Expr("random()"))
+	// the album's year, or the track's own for tracks without an album
+	const yearExpr = "coalesce((SELECT albums.tag_year FROM albums WHERE albums.id=tracks.album_id), tracks.tag_year)"
 	if year, err := params.GetInt("fromYear"); err == nil {
-		q = q.Where("albums.tag_year >= ?", year)
+		q = q.Where(yearExpr+" >= ?", year)
 	}
 	if year, err := params.GetInt("toYear"); err == nil {
-		q = q.Where("albums.tag_year <= ?", year)
+		q = q.Where(yearExpr+" <= ?", year)
 	}
 	if genre, err := params.Get("genre"); err == nil {
 		q = q.Joins("JOIN track_genres ON track_genres.track_id=tracks.id")
 		q = q.Joins("JOIN genres ON genres.id=track_genres.genre_id AND genres.name=?", genre)
 	}
-	q = q.Scopes(spec.WithAlbumRootDir(getMusicFolder(c.musicPaths, params)))
+	q = q.Scopes(spec.WithTrackRootDir(getMusicFolder(c.musicPaths, params)))
 	if err := q.Find(&tracks).Error; err != nil {
 		return spec.NewError(10, "get random songs: %v", err)
 	}
@@ -520,7 +519,7 @@ func (c *Controller) ServeGetLyrics(r *http.Request) *spec.Response {
 
 	var track db.Track
 	err := c.dbc.
-		Preload("Album").
+		Preload("Folder").
 		Joins("JOIN track_credits ON track_credits.track_id = tracks.id AND track_credits.role = ?", db.RoleArtist).
 		Joins("JOIN artists ON artists.id = track_credits.artist_id").
 		Where("tracks.tag_title LIKE ? AND artists.name LIKE ?", title, artist).
@@ -578,7 +577,7 @@ func (c *Controller) ServeGetLyricsBySongID(r *http.Request) *spec.Response {
 
 	var track db.Track
 	q := c.dbc.
-		Preload("Album").
+		Preload("Folder").
 		Where("id=?", id.Value).
 		First(&track)
 	if err := q.Error; err != nil {
@@ -830,6 +829,39 @@ func findAlbumPage(q *gorm.DB, offset, limit int, load func(*gorm.DB) *gorm.DB) 
 	})
 
 	return albums, nil
+}
+
+// findFolderPage is the folder version of findAlbumPage.
+func findFolderPage(q *gorm.DB, offset, limit int, load func(*gorm.DB) *gorm.DB) ([]*spec.FolderRow, error) {
+	var ids []int
+	if err := q.
+		Model(&db.Folder{}).
+		Group("folders.id").
+		Offset(offset).
+		Limit(limit).
+		Pluck("folders.id", &ids).
+		Error; err != nil {
+		return nil, fmt.Errorf("find folder ids: %w", err)
+	}
+
+	var folders []*spec.FolderRow
+	if err := q.New().
+		Scopes(load).
+		Where("folders.id IN (?)", ids).
+		Find(&folders).
+		Error; err != nil {
+		return nil, fmt.Errorf("find folders: %w", err)
+	}
+
+	positions := make(map[int]int, len(ids))
+	for i, id := range ids {
+		positions[id] = i
+	}
+	slices.SortFunc(folders, func(a, b *spec.FolderRow) int {
+		return cmp.Compare(positions[a.ID], positions[b.ID])
+	})
+
+	return folders, nil
 }
 
 func getMusicFolder(musicPaths []MusicPath, p params.Params) string {

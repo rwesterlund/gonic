@@ -8,14 +8,14 @@
     "albumList": {
       "album": [
         {
-          "id": "al-6",
+          "id": "fo-6",
           "created": "2019-11-30T00:00:00Z",
           "artist": "artist-b",
           "artists": [],
           "displayArtist": "artist-b",
           "title": "album-ba",
           "album": "album-ba",
-          "parent": "al-5",
+          "parent": "fo-5",
           "isDir": true,
           "name": "album-ba",
           "songCount": 1,

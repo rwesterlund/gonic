@@ -265,7 +265,7 @@ func playlistRender(c *Controller, params paramsp.Params, playlist *playlistp.Pl
 			return nil, fmt.Errorf("load tracks by id: %w", err)
 		}
 		for _, track := range tracks {
-			children[*track.SID()] = spec.NewTCTrackByFolder(track, track.Album)
+			children[*track.SID()] = spec.NewTCTrackByFolder(track, track.Folder)
 		}
 	}
 

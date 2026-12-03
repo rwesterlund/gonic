@@ -13,15 +13,16 @@
           "name": "a",
           "artist": [
             {
-              "id": "al-2",
+              "id": "fo-2",
               "name": "artist-a",
+              "coverArt": "fo-4",
               "albumCount": 3,
               "musicBrainzId": "",
               "disambiguation": "",
               "roles": []
             },
             {
-              "id": "al-14",
+              "id": "fo-14",
               "name": "artist-a",
               "albumCount": 1,
               "musicBrainzId": "",
@@ -29,7 +30,7 @@
               "roles": []
             },
             {
-              "id": "al-5",
+              "id": "fo-5",
               "name": "artist-b",
               "albumCount": 1,
               "musicBrainzId": "",
@@ -37,7 +38,15 @@
               "roles": []
             },
             {
-              "id": "al-11",
+              "id": "fo-16",
+              "name": "artist-s",
+              "albumCount": 1,
+              "musicBrainzId": "",
+              "disambiguation": "",
+              "roles": []
+            },
+            {
+              "id": "fo-11",
               "name": "ärtist-c",
               "albumCount": 1,
               "musicBrainzId": "",
@@ -50,9 +59,22 @@
           "name": "c",
           "artist": [
             {
-              "id": "al-7",
+              "id": "fo-7",
               "name": "collab-ab",
               "albumCount": 1,
+              "musicBrainzId": "",
+              "disambiguation": "",
+              "roles": []
+            }
+          ]
+        },
+        {
+          "name": "j",
+          "artist": [
+            {
+              "id": "fo-20",
+              "name": "jazz",
+              "albumCount": 0,
               "musicBrainzId": "",
               "disambiguation": "",
               "roles": []
@@ -63,7 +85,7 @@
           "name": "s",
           "artist": [
             {
-              "id": "al-9",
+              "id": "fo-9",
               "name": "split-ab",
               "albumCount": 1,
               "musicBrainzId": "",
@@ -76,14 +98,58 @@
           "name": "v",
           "artist": [
             {
-              "id": "al-16",
+              "id": "fo-21",
               "name": "various",
+              "coverArt": "tr-17",
               "albumCount": 1,
               "musicBrainzId": "",
               "disambiguation": "",
               "roles": []
             }
           ]
+        }
+      ],
+      "child": [
+        {
+          "id": "tr-1",
+          "artist": "artist-a",
+          "artistId": "ar-1",
+          "artists": [
+            {
+              "id": "ar-1",
+              "name": "artist-a"
+            }
+          ],
+          "displayArtist": "artist-a",
+          "albumArtists": [],
+          "displayAlbumArtist": "",
+          "contributors": [],
+          "displayComposer": "",
+          "bitRate": 100,
+          "contentType": "audio/flac",
+          "created": "2019-11-30T00:00:00Z",
+          "duration": 100,
+          "genre": "Rock",
+          "genres": [
+            {
+              "name": "Rock"
+            }
+          ],
+          "isDir": false,
+          "isVideo": false,
+          "parent": "fo-1",
+          "path": "root-track.flac",
+          "suffix": "flac",
+          "title": "root-track",
+          "track": 1,
+          "discNumber": 1,
+          "type": "music",
+          "mediaType": "song",
+          "year": 2021,
+          "musicBrainzId": "",
+          "isrc": [],
+          "replayGain": null,
+          "played": ""
         }
       ]
     }

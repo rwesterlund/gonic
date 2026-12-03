@@ -144,12 +144,24 @@ queries like show me "recently played compilations" or "recently added albums" a
 
 ## directory structure
 
-when browsing by folder, any arbitrary and nested folder layout is supported, with the following caveats:
+any arbitrary and nested folder layout is supported. browsing by folder shows the folders exactly as
+they are on disk, including files right in a music path, and folders that mix files from many albums,
+such as a folder per genre. a folder without a cover of its own shows the first one found under it.
 
-- files from the same album must all be in the same folder
-- all files in a folder must be from the same album
+browsing by tags builds albums from each file's own tags, independent of folders:
 
-please see [here](https://github.com/sentriz/gonic/issues/89) for more context
+- files with a MusicBrainz release ID are grouped by it, across any folders and music paths
+- other files are grouped by album artist and album title, compared ignoring case and accents.
+  the album artist falls back to the track artist, and a compilation without an album artist is
+  credited to "Various Artists"
+- a file without a release ID joins the release ID album with the same album artist and title, so
+  albums where only some files have the ID stay whole
+- files without an album tag aren't in any album, but still show up in folders, searches, genres, and so on
+- album genres and labels are the union of the album's files, its year is the most common one, and its
+  cover comes from the folder holding most of its files
+
+so an album split over `CD1/` and `CD2/` folders is one album, and a folder of loose files from many
+albums is many albums. please see [here](https://github.com/sentriz/gonic/issues/89) for more context
 
 ```
 music

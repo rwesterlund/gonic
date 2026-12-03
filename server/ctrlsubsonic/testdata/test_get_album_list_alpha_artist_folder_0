@@ -8,14 +8,42 @@
     "albumList": {
       "album": [
         {
-          "id": "al-3",
+          "id": "fo-1",
+          "created": "2019-11-30T00:00:00Z",
+          "artist": "",
+          "artists": [],
+          "displayArtist": "",
+          "title": "m-0",
+          "album": "m-0",
+          "isDir": true,
+          "name": "m-0",
+          "songCount": 1,
+          "duration": 100,
+          "playCount": 0,
+          "played": "",
+          "genre": "Rock",
+          "genres": [
+            {
+              "name": "Rock"
+            }
+          ],
+          "year": 2021,
+          "isCompilation": false,
+          "releaseTypes": [],
+          "recordLabels": [],
+          "discTitles": [],
+          "musicBrainzId": "",
+          "version": ""
+        },
+        {
+          "id": "fo-3",
           "created": "2019-11-30T00:00:00Z",
           "artist": "artist-a",
           "artists": [],
           "displayArtist": "artist-a",
           "title": "album-aa",
           "album": "album-aa",
-          "parent": "al-2",
+          "parent": "fo-2",
           "isDir": true,
           "name": "album-aa",
           "songCount": 3,
@@ -26,9 +54,6 @@
           "genres": [
             {
               "name": "Rock"
-            },
-            {
-              "name": "Pop"
             }
           ],
           "year": 2018,
@@ -43,26 +68,23 @@
           "averageRating": 4
         },
         {
-          "id": "al-4",
+          "id": "fo-4",
           "created": "2019-11-30T00:00:00Z",
           "artist": "artist-a",
           "artists": [],
           "displayArtist": "artist-a",
           "title": "album-ab",
           "album": "album-ab",
-          "parent": "al-2",
+          "parent": "fo-2",
           "isDir": true,
-          "coverArt": "al-4",
+          "coverArt": "fo-4",
           "name": "album-ab",
           "songCount": 2,
           "duration": 200,
           "playCount": 2,
           "played": "2020-08-02T12:00:00Z",
-          "genre": "Rock",
+          "genre": "Pop",
           "genres": [
-            {
-              "name": "Rock"
-            },
             {
               "name": "Pop"
             }
@@ -77,38 +99,14 @@
           "averageRating": 5
         },
         {
-          "id": "al-18",
-          "created": "2019-11-30T00:00:00Z",
-          "artist": "artist-a",
-          "artists": [],
-          "displayArtist": "artist-a",
-          "title": "empty-album",
-          "album": "empty-album",
-          "parent": "al-2",
-          "isDir": true,
-          "name": "empty-album",
-          "songCount": 0,
-          "duration": 0,
-          "playCount": 0,
-          "played": "",
-          "genres": [],
-          "year": 2015,
-          "isCompilation": false,
-          "releaseTypes": [],
-          "recordLabels": [],
-          "discTitles": [],
-          "musicBrainzId": "",
-          "version": ""
-        },
-        {
-          "id": "al-6",
+          "id": "fo-6",
           "created": "2019-11-30T00:00:00Z",
           "artist": "artist-b",
           "artists": [],
           "displayArtist": "artist-b",
           "title": "album-ba",
           "album": "album-ba",
-          "parent": "al-5",
+          "parent": "fo-5",
           "isDir": true,
           "name": "album-ba",
           "songCount": 1,
@@ -130,14 +128,14 @@
           "version": ""
         },
         {
-          "id": "al-8",
+          "id": "fo-8",
           "created": "2019-11-30T00:00:00Z",
           "artist": "collab-ab",
           "artists": [],
           "displayArtist": "collab-ab",
           "title": "album-collab",
           "album": "album-collab",
-          "parent": "al-7",
+          "parent": "fo-7",
           "isDir": true,
           "name": "album-collab",
           "songCount": 1,
@@ -160,14 +158,14 @@
           "starred": "2020-06-02T12:00:00Z"
         },
         {
-          "id": "al-10",
+          "id": "fo-10",
           "created": "2019-11-30T00:00:00Z",
           "artist": "split-ab",
           "artists": [],
           "displayArtist": "split-ab",
           "title": "album-split",
           "album": "album-split",
-          "parent": "al-9",
+          "parent": "fo-9",
           "isDir": true,
           "name": "album-split",
           "songCount": 1,
@@ -189,14 +187,14 @@
           "version": ""
         },
         {
-          "id": "al-12",
+          "id": "fo-12",
           "created": "2019-11-30T00:00:00Z",
           "artist": "ärtist-c",
           "artists": [],
           "displayArtist": "ärtist-c",
           "title": "album-ca",
           "album": "album-ca",
-          "parent": "al-11",
+          "parent": "fo-11",
           "isDir": true,
           "name": "album-ca",
           "songCount": 1,

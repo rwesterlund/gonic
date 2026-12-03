@@ -88,7 +88,7 @@ func (c *Controller) ServeGetArtist(r *http.Request) *spec.Response {
 				JOIN tracks ON tracks.id=track_credits.track_id
 				WHERE track_credits.artist_id=?
 		)`, artist.ID, artist.ID).
-		Order("albums.right_path").
+		Order("albums.tag_year, albums.tag_title COLLATE NOCASE").
 		Find(&appearances).Error; err != nil {
 		return spec.NewError(0, "find artist appearances: %v", err)
 	}
@@ -110,6 +110,9 @@ func (c *Controller) ServeGetAlbum(r *http.Request) *spec.Response {
 	if err != nil {
 		return spec.NewError(10, "please provide an `id` parameter")
 	}
+	if id.Type != specid.Album {
+		return spec.NewError(70, "couldn't find an album with that id")
+	}
 	album := &spec.AlbumRow{}
 	err = c.dbc.
 		Scopes(spec.LoadAlbumByTags(user.ID)).
@@ -126,7 +129,7 @@ func (c *Controller) ServeGetAlbum(r *http.Request) *spec.Response {
 	if err := c.dbc.
 		Scopes(spec.LoadTrackByTags(user.ID)).
 		Where("album_id=?", id.Value).
-		Order("tracks.tag_disc_number, tracks.tag_track_number").
+		Order("tracks.tag_disc_number, tracks.tag_track_number, tracks.filename").
 		Find(&tracks).Error; err != nil {
 		return spec.NewError(0, "find album tracks: %v", err)
 	}
@@ -271,24 +274,19 @@ func (c *Controller) ServeSearchThree(r *http.Request) *spec.Response {
 		results.Albums = append(results.Albums, spec.NewAlbumByTags(a, a.Credits))
 	}
 
-	// search tracks
+	// search tracks, by their title, artist, or album
 	var tracks []*spec.TrackRow
 	q = c.dbc.
-		Scopes(spec.LoadTrackByTags(user.ID))
+		Scopes(spec.LoadTrackByTags(user.ID), spec.WithTrackRootDir(musicFolder))
 	switch {
 	case isUUID:
 		q = q.Where(`tracks.tag_brainz_id = ?`, query)
 	case isAll:
 	default:
-		q = q.Where(`tracks.tag_title LIKE ? OR tracks.tag_title_u_dec LIKE ?`, fuzzy, fuzzy)
+		q = q.Where(`tracks.tag_title LIKE ? OR tracks.tag_title_u_dec LIKE ? OR tracks.tag_track_artist LIKE ? OR tracks.tag_album LIKE ?`, fuzzy, fuzzy, fuzzy, fuzzy)
 	}
 	q = q.Offset(params.GetOrInt("songOffset", 0)).
 		Limit(params.GetOrInt("songCount", 20))
-	if musicFolder != "" {
-		q = q.
-			Joins("JOIN albums ON albums.id=tracks.album_id").
-			Scopes(spec.WithAlbumRootDir(musicFolder))
-	}
 	if err := q.Find(&tracks).Error; err != nil {
 		return spec.NewError(0, "find tracks: %v", err)
 	}
@@ -415,6 +413,9 @@ func (c *Controller) ServeGetAlbumInfoTwo(r *http.Request) *spec.Response {
 	if err != nil {
 		return spec.NewError(10, "please provide an `id` parameter")
 	}
+	if id.Type != specid.Album {
+		return spec.NewError(70, "album with id %q not found", id)
+	}
 
 	var album db.Album
 	err = c.dbc.
@@ -477,8 +478,7 @@ func (c *Controller) ServeGetSongsByGenre(r *http.Request) *spec.Response {
 	}
 	var tracks []*spec.TrackRow
 	q := c.dbc.
-		Scopes(spec.LoadTrackByTags(user.ID), spec.WithAlbumRootDir(getMusicFolder(c.musicPaths, params))).
-		Joins("JOIN albums ON tracks.album_id=albums.id").
+		Scopes(spec.LoadTrackByTags(user.ID), spec.WithTrackRootDir(getMusicFolder(c.musicPaths, params))).
 		Joins("JOIN track_genres ON track_genres.track_id=tracks.id").
 		Joins("JOIN genres ON track_genres.genre_id=genres.id AND genres.name=?", genre).
 		Offset(params.GetOrInt("offset", 0)).
@@ -543,15 +543,10 @@ func (c *Controller) ServeGetStarredTwo(r *http.Request) *spec.Response {
 	// tracks
 	var tracks []*spec.TrackRow
 	q = c.dbc.
-		Scopes(spec.LoadTrackByTags(user.ID)).
+		Scopes(spec.LoadTrackByTags(user.ID), spec.WithTrackRootDir(musicFolder)).
 		Joins("JOIN track_stars ON tracks.id=track_stars.track_id").
 		Where("track_stars.user_id=?", user.ID).
 		Order("track_stars.star_date DESC")
-	if musicFolder != "" {
-		q = q.
-			Joins("JOIN albums ON albums.id=tracks.album_id").
-			Scopes(spec.WithAlbumRootDir(musicFolder))
-	}
 	if err := q.Find(&tracks).Error; err != nil {
 		return spec.NewError(0, "find tracks: %v", err)
 	}
@@ -708,7 +703,6 @@ func (c *Controller) ServeGetSimilarSongsTwo(r *http.Request) *spec.Response {
 func getSimilarSongsFromTrack(c *Controller, id specid.ID, params params.Params, user *db.User, count int) ([]*spec.TrackChild, *spec.Response) {
 	var track db.Track
 	err := c.dbc.
-		Preload("Album").
 		Where("id=?", id.Value).
 		First(&track).
 		Error
@@ -904,6 +898,19 @@ func (c *Controller) ServeStar(r *http.Request) *spec.Response {
 	user := r.Context().Value(CtxUser).(*db.User)
 
 	stardate := time.Now()
+	for _, id := range starIDsOfType(params, specid.Folder) {
+		var folderstar db.FolderStar
+		if err := c.dbc.Where("user_id=? AND folder_id=?", user.ID, id).First(&folderstar).Error; err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			return spec.NewError(0, "find folder star: %v", err)
+		}
+		folderstar.UserID = user.ID
+		folderstar.FolderID = id
+		folderstar.StarDate = stardate
+		if err := c.dbc.Save(&folderstar).Error; err != nil {
+			return spec.NewError(0, "save folder star: %v", err)
+		}
+	}
+
 	for _, id := range starIDsOfType(params, specid.Album) {
 		var albumstar db.AlbumStar
 		if err := c.dbc.Where("user_id=? AND album_id=?", user.ID, id).First(&albumstar).Error; err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
@@ -950,6 +957,12 @@ func (c *Controller) ServeUnstar(r *http.Request) *spec.Response {
 	params := r.Context().Value(CtxParams).(params.Params)
 	user := r.Context().Value(CtxUser).(*db.User)
 
+	for _, id := range starIDsOfType(params, specid.Folder) {
+		if err := c.dbc.Where("user_id=? AND folder_id=?", user.ID, id).Delete(db.FolderStar{}).Error; err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			return spec.NewError(0, "delete folder star: %v", err)
+		}
+	}
+
 	for _, id := range starIDsOfType(params, specid.Album) {
 		if err := c.dbc.Where("user_id=? AND album_id=?", user.ID, id).Delete(db.AlbumStar{}).Error; err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 			return spec.NewError(0, "delete album star: %v", err)
@@ -986,6 +999,29 @@ func (c *Controller) ServeSetRating(r *http.Request) *spec.Response {
 	user := r.Context().Value(CtxUser).(*db.User)
 
 	switch id.Type {
+	case specid.Folder:
+		var folder db.Folder
+		err := c.dbc.Where("id=?", id.Value).First(&folder).Error
+		if err != nil {
+			return spec.NewError(0, "fetch folder: %v", err)
+		}
+		var folderRating db.FolderRating
+		if err := c.dbc.Where("user_id=? AND folder_id=?", user.ID, id.Value).First(&folderRating).Error; err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			return spec.NewError(0, "fetch folder rating: %v", err)
+		}
+		switch {
+		case rating == 0 && folderRating.FolderID == folder.ID:
+			if err := c.dbc.Delete(&folderRating).Error; err != nil {
+				return spec.NewError(0, "delete folder rating: %v", err)
+			}
+		case rating > 0:
+			folderRating.UserID = user.ID
+			folderRating.FolderID = id.Value
+			folderRating.Rating = rating
+			if err := c.dbc.Save(&folderRating).Error; err != nil {
+				return spec.NewError(0, "save folder rating: %v", err)
+			}
+		}
 	case specid.Album:
 		var album db.Album
 		err := c.dbc.Where("id=?", id.Value).First(&album).Error

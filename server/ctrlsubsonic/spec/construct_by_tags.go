@@ -3,7 +3,6 @@ package spec
 import (
 	"cmp"
 	"math"
-	"path/filepath"
 	"slices"
 	"sort"
 
@@ -26,7 +25,7 @@ func LoadAlbumByTags(userID int) func(*gorm.DB) *gorm.DB {
 func LoadTrackByTags(userID int) func(*gorm.DB) *gorm.DB {
 	return func(q *gorm.DB) *gorm.DB {
 		return q.
-			Scopes(TrackWithAverageRating, TrackWithAlbumArtistCredits, TrackWithUserData(userID)).
+			Scopes(TrackWithAverageRating, TrackWithAlbumArtistCredits, TrackWithFolder, TrackWithUserData(userID)).
 			Preload("Album").
 			Preload("Credits.Artist").
 			Preload("Genres").
@@ -65,11 +64,7 @@ func NewAlbumByTags(a *AlbumRow, credits []*db.AlbumCredit) *Album {
 		RecordLabels:  []*RecordLabel{},
 		DiscTitles:    []*DiscTitle{},
 	}
-	if a.Cover != "" {
-		ret.CoverID = a.SID()
-	} else if a.EmbeddedCoverTrackID != nil {
-		ret.CoverID = a.EmbeddedCoverTrackSID()
-	}
+	ret.CoverID = albumCoverID(&a.Album)
 	if a.AlbumStar != nil {
 		ret.Starred = &a.AlbumStar.StarDate
 	}
@@ -118,11 +113,26 @@ func NewAlbumByTags(a *AlbumRow, credits []*db.AlbumCredit) *Album {
 	return ret
 }
 
+func albumCoverID(a *db.Album) *specid.ID {
+	switch {
+	case a.Cover != "":
+		return a.SID()
+	case a.EmbeddedCoverTrackID != nil:
+		return a.EmbeddedCoverTrackSID()
+	}
+	return nil
+}
+
+// NewTrackByTags makes a song for a track. album is the track's tag album, or nil if it has none.
+// the track's Folder must be preloaded for the path.
 func NewTrackByTags(client string, t *TrackRow, album *db.Album) *TrackChild {
+	if album == nil {
+		album = &db.Album{TagTitle: t.TagAlbum, TagAlbumArtist: t.TagAlbumArtist, TagAlbumArtistCredit: t.TagAlbumArtistCredit}
+	}
 	ret := &TrackChild{
 		ID:                 t.SID(),
 		Album:              album.TagTitle,
-		AlbumID:            album.SID(),
+		AlbumID:            t.AlbumSID(),
 		Artists:            []*ArtistRef{},
 		DisplayArtist:      cmp.Or(t.TagTrackArtistCredit, t.TagTrackArtist),
 		AlbumArtists:       []*ArtistRef{},
@@ -135,8 +145,8 @@ func NewTrackByTags(client string, t *TrackRow, album *db.Album) *TrackChild {
 		Duration:           t.Length,
 		Genres:             []*GenreRef{},
 		ISRC:               []string{},
-		ParentID:           t.AlbumSID(),
-		Path:               filepath.Join(album.LeftPath, album.RightPath, t.Filename),
+		ParentID:           cmp.Or(t.AlbumSID(), t.FolderSID()),
+		Path:               t.RelPath(),
 		Size:               t.Size,
 		Suffix:             formatExt(t.Ext()),
 		Title:              cmp.Or(t.TagTitle, t.Filename),
@@ -153,10 +163,10 @@ func NewTrackByTags(client string, t *TrackRow, album *db.Album) *TrackChild {
 	switch {
 	case t.HasEmbeddedCover:
 		ret.CoverID = t.SID()
-	case album.Cover != "":
-		ret.CoverID = album.SID()
-	case album.EmbeddedCoverTrackID != nil:
-		ret.CoverID = album.EmbeddedCoverTrackSID()
+	case album.ID != 0:
+		ret.CoverID = albumCoverID(album)
+	case t.Folder != nil:
+		ret.CoverID = folderCoverID(t.Folder)
 	}
 
 	if t.TrackStar != nil {

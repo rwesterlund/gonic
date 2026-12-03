@@ -6,7 +6,7 @@
     "serverVersion": "",
     "openSubsonic": true,
     "album": {
-      "id": "al-8",
+      "id": "al-4",
       "created": "2019-11-30T00:00:00Z",
       "artistId": "ar-1",
       "artist": "Artist A!",
@@ -37,9 +37,9 @@
       "year": 2021,
       "song": [
         {
-          "id": "tr-7",
+          "id": "tr-8",
           "album": "album-collab",
-          "albumId": "al-8",
+          "albumId": "al-4",
           "artist": "Artist A!",
           "artistId": "ar-1",
           "artists": [
@@ -78,7 +78,7 @@
           ],
           "isDir": false,
           "isVideo": false,
-          "parent": "al-8",
+          "parent": "al-4",
           "path": "collab-ab/album-collab/track-0.flac",
           "suffix": "flac",
           "title": "collab-track",

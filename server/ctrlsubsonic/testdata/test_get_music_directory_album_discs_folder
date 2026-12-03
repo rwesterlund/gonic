@@ -1,0 +1,74 @@
+{
+  "subsonic-response": {
+    "status": "ok",
+    "version": "1.16.1",
+    "type": "gonic",
+    "serverVersion": "",
+    "openSubsonic": true,
+    "directory": {
+      "id": "fo-17",
+      "parent": "fo-16",
+      "name": "album-discs",
+      "child": [
+        {
+          "id": "fo-18",
+          "album": "CD1",
+          "artist": "album-discs",
+          "artists": [],
+          "displayArtist": "album-discs",
+          "albumArtists": [],
+          "displayAlbumArtist": "album-discs",
+          "contributors": [],
+          "displayComposer": "",
+          "created": "2019-11-30T00:00:00Z",
+          "duration": 100,
+          "genre": "Rock",
+          "genres": [
+            {
+              "name": "Rock"
+            }
+          ],
+          "isDir": true,
+          "isVideo": false,
+          "parent": "fo-17",
+          "title": "CD1",
+          "mediaType": "album",
+          "year": 2012,
+          "musicBrainzId": "",
+          "isrc": [],
+          "replayGain": null,
+          "played": ""
+        },
+        {
+          "id": "fo-19",
+          "album": "CD2",
+          "artist": "album-discs",
+          "artists": [],
+          "displayArtist": "album-discs",
+          "albumArtists": [],
+          "displayAlbumArtist": "album-discs",
+          "contributors": [],
+          "displayComposer": "",
+          "created": "2019-11-30T00:00:00Z",
+          "duration": 100,
+          "genre": "Rock",
+          "genres": [
+            {
+              "name": "Rock"
+            }
+          ],
+          "isDir": true,
+          "isVideo": false,
+          "parent": "fo-17",
+          "title": "CD2",
+          "mediaType": "album",
+          "year": 2012,
+          "musicBrainzId": "",
+          "isrc": [],
+          "replayGain": null,
+          "played": ""
+        }
+      ]
+    }
+  }
+}

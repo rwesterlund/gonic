@@ -9,9 +9,9 @@
       "bookmark": [
         {
           "entry": {
-            "id": "tr-4",
+            "id": "tr-5",
             "album": "album-ab",
-            "albumId": "al-4",
+            "albumId": "al-2",
             "artist": "artist-a",
             "artistId": "ar-1",
             "artists": [
@@ -96,7 +96,7 @@
             "displayComposer": "",
             "bitRate": 100,
             "contentType": "audio/flac",
-            "coverArt": "al-4",
+            "coverArt": "al-2",
             "created": "2019-11-30T00:00:00Z",
             "duration": 100,
             "genre": "Rock",
@@ -110,7 +110,7 @@
             ],
             "isDir": false,
             "isVideo": false,
-            "parent": "al-4",
+            "parent": "al-2",
             "path": "artist-a/album-ab/d1-track-0.flac",
             "suffix": "flac",
             "title": "rich-title-d1",

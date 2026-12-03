@@ -7,12 +7,13 @@ import (
 	"github.com/jinzhu/gorm"
 
 	"go.senan.xyz/gonic/db"
+	"go.senan.xyz/gonic/server/ctrlsubsonic/specid"
 )
 
 // Warm avoids a gorm v1 race that can poison the ModelStruct cache for these
 // embedded types under concurrent first-time access.
 func Warm(dbc *gorm.DB) {
-	for _, v := range []any{&ArtistRow{}, &AlbumRow{}, &TrackRow{}, &GenreRow{}} {
+	for _, v := range []any{&ArtistRow{}, &AlbumRow{}, &FolderRow{}, &TrackRow{}, &GenreRow{}} {
 		dbc.NewScope(v).GetModelStruct()
 	}
 }
@@ -126,13 +127,6 @@ func AlbumWithUserPlay(userID int) func(*gorm.DB) *gorm.DB {
 	}
 }
 
-func AlbumWithChildAlbumCounts(q *gorm.DB) *gorm.DB {
-	return q.
-		Select([]string{"albums.*", "count(sub.id) child_count", albumAverageRatingColumn}).
-		Joins("LEFT JOIN albums sub ON albums.id=sub.parent_id").
-		Group("albums.id")
-}
-
 func AlbumWithAlbumArtistCredits(q *gorm.DB) *gorm.DB {
 	return q.Preload("Credits", func(q *gorm.DB) *gorm.DB {
 		return q.Where("role=?", db.RoleAlbumArtist).Preload("Artist")
@@ -145,6 +139,101 @@ func AlbumWithUserData(userID int) func(*gorm.DB) *gorm.DB {
 			Preload("AlbumStar", "user_id=?", userID).
 			Preload("AlbumRating", "user_id=?", userID)
 	}
+}
+
+// Folder
+
+type FolderRow struct {
+	db.Folder
+	ChildCount    int
+	Duration      int
+	PlayCount     float64
+	PlayTime      db.ScanTime
+	AverageRating float64
+	Year          int
+	Genre         string
+	// a cover for folders without one of their own, see FillFolderCovers
+	InheritedCoverID *specid.ID `gorm:"-"`
+}
+
+func (FolderRow) TableName() string { return "folders" }
+
+const folderAverageRatingColumn = `(SELECT cast(coalesce(avg(rating), 0)*100 AS INT)/100.0 FROM folder_ratings WHERE folder_id=folders.id) average_rating`
+
+const folderChildCountColumn = `(SELECT count(1) FROM tracks WHERE tracks.folder_id=folders.id) child_count`
+const folderChildFolderCountColumn = `(SELECT count(1) FROM folders sub WHERE sub.parent_id=folders.id) child_count`
+const folderDurationColumn = `(SELECT coalesce(sum(tracks.length), 0) FROM tracks WHERE tracks.folder_id=folders.id) duration`
+const folderYearColumn = `(SELECT coalesce(max(tracks.tag_year), 0) FROM tracks WHERE tracks.folder_id=folders.id) year`
+const folderGenreColumn = `(SELECT genres.name FROM tracks
+	JOIN track_genres ON track_genres.track_id=tracks.id AND NOT track_genres.inherited
+	JOIN genres ON genres.id=track_genres.genre_id
+	WHERE tracks.folder_id=folders.id
+	GROUP BY genres.id ORDER BY count(1) DESC, genres.name LIMIT 1) genre`
+
+const folderPlayCountColumn = `(SELECT coalesce(sum(track_plays.count), 0) FROM tracks
+	CROSS JOIN track_plays ON track_plays.track_id=tracks.id
+	WHERE track_plays.user_id=? AND tracks.folder_id=folders.id) play_count`
+const folderPlayTimeColumn = `(SELECT max(track_plays.time) FROM tracks
+	CROSS JOIN track_plays ON track_plays.track_id=tracks.id
+	WHERE track_plays.user_id=? AND tracks.folder_id=folders.id) play_time`
+
+// FolderWithChildFolderCounts counts subfolders instead of tracks, for folders shown as artists.
+func FolderWithChildFolderCounts(q *gorm.DB) *gorm.DB {
+	return q.Select([]string{"folders.*", folderChildFolderCountColumn, folderAverageRatingColumn})
+}
+
+func FolderWithUserPlay(userID int) func(*gorm.DB) *gorm.DB {
+	return func(q *gorm.DB) *gorm.DB {
+		return q.Select([]string{
+			"folders.*",
+			folderChildCountColumn,
+			folderDurationColumn,
+			folderPlayCountColumn,
+			folderPlayTimeColumn,
+			folderAverageRatingColumn,
+			folderYearColumn,
+			folderGenreColumn,
+		}, userID, userID)
+	}
+}
+
+func FolderWithUserData(userID int) func(*gorm.DB) *gorm.DB {
+	return func(q *gorm.DB) *gorm.DB {
+		return q.
+			Preload("FolderStar", "user_id=?", userID).
+			Preload("FolderRating", "user_id=?", userID)
+	}
+}
+
+// WithFolderPlayStats is the folder version of WithAlbumPlayStats.
+func WithFolderPlayStats(userID int) func(*gorm.DB) *gorm.DB {
+	return func(q *gorm.DB) *gorm.DB {
+		return q.Joins(`JOIN (
+			SELECT t.folder_id,
+				sum(track_plays.count) play_count,
+				sum(track_plays.length) play_length,
+				max(track_plays.time) play_time
+			FROM track_plays
+			JOIN tracks t ON t.id=track_plays.track_id
+			WHERE track_plays.user_id=?
+			GROUP BY t.folder_id
+		) folder_plays ON folder_plays.folder_id=folders.id`, userID)
+	}
+}
+
+func WithFolderRootDir(rootDir string) func(*gorm.DB) *gorm.DB {
+	return func(q *gorm.DB) *gorm.DB {
+		if rootDir == "" {
+			return q
+		}
+		return q.Where("folders.root_dir=?", rootDir)
+	}
+}
+
+// FolderHasTracks limits a folder query to folders that directly hold tracks, which are the
+// folders the browse by folder album lists show.
+func FolderHasTracks(q *gorm.DB) *gorm.DB {
+	return q.Where("EXISTS (SELECT 1 FROM tracks WHERE tracks.folder_id=folders.id)")
 }
 
 // Track
@@ -166,6 +255,11 @@ func TrackWithArtistCredits(q *gorm.DB) *gorm.DB {
 	return q.Preload("Credits", func(q *gorm.DB) *gorm.DB {
 		return q.Where("role=?", db.RoleArtist).Preload("Artist")
 	})
+}
+
+// TrackWithFolder loads the track's folder, which AbsPath and RelPath need.
+func TrackWithFolder(q *gorm.DB) *gorm.DB {
+	return q.Preload("Folder")
 }
 
 func TrackWithAlbumArtistCredits(q *gorm.DB) *gorm.DB {
@@ -203,12 +297,26 @@ func GenreWithCounts(q *gorm.DB) *gorm.DB {
 
 // Shared
 
+// WithAlbumRootDir limits an album query to albums with a track under the music path rootDir.
 func WithAlbumRootDir(rootDir string) func(*gorm.DB) *gorm.DB {
 	return func(q *gorm.DB) *gorm.DB {
 		if rootDir == "" {
 			return q
 		}
-		return q.Where("albums.root_dir=?", rootDir)
+		return q.Where(`albums.id IN (
+			SELECT tracks.album_id FROM tracks
+			JOIN folders ON folders.id=tracks.folder_id
+			WHERE folders.root_dir=? AND tracks.album_id IS NOT NULL)`, rootDir)
+	}
+}
+
+// WithTrackRootDir limits a track query to tracks under the music path rootDir.
+func WithTrackRootDir(rootDir string) func(*gorm.DB) *gorm.DB {
+	return func(q *gorm.DB) *gorm.DB {
+		if rootDir == "" {
+			return q
+		}
+		return q.Where("tracks.folder_id IN (SELECT id FROM folders WHERE root_dir=?)", rootDir)
 	}
 }
 

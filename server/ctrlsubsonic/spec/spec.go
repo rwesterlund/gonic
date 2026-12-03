@@ -313,9 +313,10 @@ type Artist struct {
 }
 
 type Indexes struct {
-	LastModified    int      `xml:"lastModified,attr,omitempty" json:"lastModified"`
-	IgnoredArticles string   `xml:"ignoredArticles,attr"        json:"ignoredArticles"`
-	Index           []*Index `xml:"index"                       json:"index"`
+	LastModified    int           `xml:"lastModified,attr,omitempty" json:"lastModified"`
+	IgnoredArticles string        `xml:"ignoredArticles,attr"        json:"ignoredArticles"`
+	Index           []*Index      `xml:"index"                       json:"index"`
+	Children        []*TrackChild `xml:"child,omitempty"             json:"child,omitempty"` // tracks directly in a music path
 }
 
 type Index struct {

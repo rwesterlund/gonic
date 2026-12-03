@@ -39,9 +39,13 @@ func TestTableCounts(t *testing.T) {
 	assert.NoError(t, m.DB().Model(&db.Track{}).Count(&tracks).Error) // not all tracks
 	assert.Equal(t, tracks, m.NumTracks())
 
+	var folders int
+	assert.NoError(t, m.DB().Model(&db.Folder{}).Count(&folders).Error) // root, artists, albums
+	assert.Equal(t, 13, folders)
+
 	var albums int
-	assert.NoError(t, m.DB().Model(&db.Album{}).Count(&albums).Error) // not all albums
-	assert.Equal(t, albums, 13)                                       // not all albums
+	assert.NoError(t, m.DB().Model(&db.Album{}).Count(&albums).Error) // one tag album per album folder
+	assert.Equal(t, 9, albums)
 
 	var artists int
 	assert.NoError(t, m.DB().Model(&db.Artist{}).Count(&artists).Error) // not all artists
@@ -59,9 +63,13 @@ func TestWithExcludePattern(t *testing.T) {
 	assert.NoError(t, m.DB().Model(&db.Track{}).Count(&tracks).Error) // not all tracks
 	assert.Equal(t, tracks, 12)
 
+	var folders int
+	assert.NoError(t, m.DB().Model(&db.Folder{}).Count(&folders).Error) // not all folders
+	assert.Equal(t, 10, folders)
+
 	var albums int
 	assert.NoError(t, m.DB().Model(&db.Album{}).Count(&albums).Error) // not all albums
-	assert.Equal(t, albums, 10)                                       // not all albums
+	assert.Equal(t, 6, albums)
 
 	var artists int
 	assert.NoError(t, m.DB().Model(&db.Artist{}).Count(&artists).Error) // not all artists
@@ -83,15 +91,19 @@ func TestIgnoreMarker(t *testing.T) {
 	assert.NoError(t, m.DB().Model(&db.Track{}).Count(&tracks).Error)
 	assert.Equal(t, 15, tracks)
 
+	var folders int
+	assert.NoError(t, m.DB().Model(&db.Folder{}).Count(&folders).Error)
+	assert.Equal(t, 8, folders)
+
 	var albums int
 	assert.NoError(t, m.DB().Model(&db.Album{}).Count(&albums).Error)
-	assert.Equal(t, 8, albums)
+	assert.Equal(t, 5, albums)
 
 	var artists int
 	assert.NoError(t, m.DB().Model(&db.Artist{}).Count(&artists).Error)
 	assert.Equal(t, 2, artists)
 
-	assert.Equal(t, gorm.ErrRecordNotFound, m.DB().Where("left_path=? AND right_path=?", "artist-1/", "album-0").Find(&db.Album{}).Error) // nested folder is ignored too
+	assert.Equal(t, gorm.ErrRecordNotFound, m.DB().Where("left_path=? AND right_path=?", "artist-1/", "album-0").Find(&db.Folder{}).Error) // nested folder is ignored too
 }
 
 func TestParentID(t *testing.T) {
@@ -101,19 +113,19 @@ func TestParentID(t *testing.T) {
 	m.AddItems()
 	m.ScanAndClean()
 
-	var nullParentAlbums []*db.Album
-	assert.NoError(t, m.DB().Where("parent_id IS NULL").Find(&nullParentAlbums).Error) // one parent_id=NULL which is root folder
-	assert.Equal(t, 1, len(nullParentAlbums))                                          // one parent_id=NULL which is root folder
-	assert.Equal(t, "", nullParentAlbums[0].LeftPath)
-	assert.Equal(t, ".", nullParentAlbums[0].RightPath)
+	var nullParentFolders []*db.Folder
+	assert.NoError(t, m.DB().Where("parent_id IS NULL").Find(&nullParentFolders).Error) // one parent_id=NULL which is root folder
+	assert.Equal(t, 1, len(nullParentFolders))                                          // one parent_id=NULL which is root folder
+	assert.Equal(t, "", nullParentFolders[0].LeftPath)
+	assert.Equal(t, ".", nullParentFolders[0].RightPath)
 
-	assert.Equal(t, gorm.ErrRecordNotFound, m.DB().Where("id=parent_id").Find(&db.Album{}).Error) // no self-referencing albums
+	assert.Equal(t, gorm.ErrRecordNotFound, m.DB().Where("id=parent_id").Find(&db.Folder{}).Error) // no self-referencing folders
 
-	var album db.Album
-	var parent db.Album
-	assert.NoError(t, m.DB().Find(&album, "left_path=? AND right_path=?", "artist-0/", "album-0").Error) // album has parent ID
-	assert.NoError(t, m.DB().Find(&parent, "right_path=?", "artist-0").Error)                            // album has parent ID
-	assert.Equal(t, parent.ID, album.ParentID)                                                           // album has parent ID
+	var folder db.Folder
+	var parent db.Folder
+	assert.NoError(t, m.DB().Find(&folder, "left_path=? AND right_path=?", "artist-0/", "album-0").Error) // folder has parent ID
+	assert.NoError(t, m.DB().Find(&parent, "right_path=?", "artist-0").Error)                             // folder has parent ID
+	assert.Equal(t, parent.ID, folder.ParentID)                                                           // folder has parent ID
 }
 
 func TestUpdatedCover(t *testing.T) {
@@ -125,9 +137,31 @@ func TestUpdatedCover(t *testing.T) {
 	m.AddCover("artist-0/album-0/cover.jpg")
 	m.ScanAndClean()
 
-	var album db.Album
-	assert.NoError(t, m.DB().Where("left_path=? AND right_path=?", "artist-0/", "album-0").Find(&album).Error) // album has cover
-	assert.Equal(t, album.Cover, "cover.jpg")                                                                  // album has cover
+	var folder db.Folder
+	assert.NoError(t, m.DB().Where("left_path=? AND right_path=?", "artist-0/", "album-0").Find(&folder).Error) // folder has cover
+	assert.Equal(t, "cover.jpg", folder.Cover)                                                                  // folder has cover
+
+	// the tag album takes the new cover too, though none of its tracks changed
+	album := albumInFolder(t, m, "artist-0/", "album-0")
+	assert.Equal(t, "cover.jpg", album.Cover)
+	require.NotNil(t, album.CoverFolderID)
+	assert.Equal(t, folder.ID, *album.CoverFolderID)
+}
+
+// albumInFolder returns the one tag album of the tracks in a folder.
+func albumInFolder(t *testing.T, m *mockfs.MockFS, leftPath, rightPath string) db.Album {
+	t.Helper()
+	var albums []db.Album
+	require.NoError(t, m.DB().
+		Preload("Genres").
+		Where(`albums.id IN (
+			SELECT tracks.album_id FROM tracks
+			JOIN folders ON folders.id=tracks.folder_id
+			WHERE folders.left_path=? AND folders.right_path=?)`, leftPath, rightPath).
+		Find(&albums).
+		Error)
+	require.Len(t, albums, 1)
+	return albums[0]
 }
 
 func TestCoverBeforeTracks(t *testing.T) {
@@ -139,17 +173,22 @@ func TestCoverBeforeTracks(t *testing.T) {
 	m.AddItems()
 	m.ScanAndClean()
 
-	var album db.Album
-	assert.NoError(t, m.DB().Where("left_path=? AND right_path=?", "artist-2/", "album-2").Find(&album).Error) // album has cover
-	assert.Equal(t, "cover.jpg", album.Cover)                                                                  // album has cover
+	var folder db.Folder
+	assert.NoError(t, m.DB().Where("left_path=? AND right_path=?", "artist-2/", "album-2").Find(&folder).Error) // folder has cover
+	assert.Equal(t, "cover.jpg", folder.Cover)                                                                  // folder has cover
+
+	album := albumInFolder(t, m, "artist-2/", "album-2")
+	assert.Equal(t, "cover.jpg", album.Cover) // album has cover
 
 	var albumArtist db.Artist
 	assert.NoError(t, m.DB().Joins("JOIN album_credits ON album_credits.artist_id=artists.id AND album_credits.role='albumartist'").Where("album_credits.album_id=?", album.ID).Find(&albumArtist).Error) // album has cover
 	assert.Equal(t, "artist-2", albumArtist.Name)                                                                                                                                                         // album artist
 
 	var tracks []*db.Track
-	assert.NoError(t, m.DB().Where("album_id=?", album.ID).Find(&tracks).Error) // album has tracks
-	assert.Equal(t, 3, len(tracks))                                             // album has tracks
+	assert.NoError(t, m.DB().Where("folder_id=?", folder.ID).Find(&tracks).Error) // folder has tracks
+	assert.Equal(t, 3, len(tracks))                                               // folder has tracks
+	assert.NoError(t, m.DB().Where("album_id=?", album.ID).Find(&tracks).Error)   // album has tracks
+	assert.Equal(t, 3, len(tracks))                                               // album has tracks
 }
 
 // https://github.com/sentriz/gonic/issues/638
@@ -221,8 +260,8 @@ func TestUpdatedTags(t *testing.T) {
 	assert.Equal(t, "title-upd", updated.TagTitle)                                                       // updated has tags
 
 	var trackArtistB db.Artist
-	assert.NoError(t, m.DB().Joins("JOIN album_credits ON album_credits.artist_id=artists.id AND album_credits.role='albumartist'").Where("album_credits.album_id=?", track.AlbumID).Limit(1).Find(&trackArtistB).Error) // updated has tags
-	assert.Equal(t, "album-artist-upd", trackArtistB.Name)                                                                                                                                                               // updated has tags
+	assert.NoError(t, m.DB().Joins("JOIN album_credits ON album_credits.artist_id=artists.id AND album_credits.role='albumartist'").Where("album_credits.album_id=?", updated.AlbumID).Limit(1).Find(&trackArtistB).Error) // updated has tags
+	assert.Equal(t, "album-artist-upd", trackArtistB.Name)                                                                                                                                                                 // updated has tags
 }
 
 // https://github.com/sentriz/gonic/issues/225
@@ -237,8 +276,7 @@ func TestUpdatedAlbumGenre(t *testing.T) {
 
 	m.ScanAndClean()
 
-	var album db.Album
-	assert.NoError(t, m.DB().Preload("Genres").Where("left_path=? AND right_path=?", "artist-0/", "album-0").Find(&album).Error)
+	album := albumInFolder(t, m, "artist-0/", "album-0")
 	assert.Equal(t, []string{"gen-a", "gen-b"}, genreStrings(album))
 
 	m.SetTrack("artist-0/album-0/track-0.flac", func(tags *mockfs.TagInfo) {
@@ -247,8 +285,7 @@ func TestUpdatedAlbumGenre(t *testing.T) {
 
 	m.ScanAndClean()
 
-	var updated db.Album
-	assert.NoError(t, m.DB().Preload("Genres").Where("left_path=? AND right_path=?", "artist-0/", "album-0").Find(&updated).Error)
+	updated := albumInFolder(t, m, "artist-0/", "album-0")
 	assert.Equal(t, []string{"gen-a-upd", "gen-b-upd"}, genreStrings(updated))
 }
 
@@ -267,12 +304,14 @@ func TestDeleteAlbum(t *testing.T) {
 	m.AddItems()
 	m.ScanAndClean()
 
-	assert.NoError(t, m.DB().Where("left_path=? AND right_path=?", "artist-2/", "album-2").Find(&db.Album{}).Error) // album exists
+	assert.NoError(t, m.DB().Where("left_path=? AND right_path=?", "artist-2/", "album-2").Find(&db.Folder{}).Error) // folder exists
+	album := albumInFolder(t, m, "artist-2/", "album-2")
 
 	m.RemoveAll("artist-2/album-2")
 	m.ScanAndClean()
 
-	assert.Equal(t, m.DB().Where("left_path=? AND right_path=?", "artist-2/", "album-2").Find(&db.Album{}).Error, gorm.ErrRecordNotFound) // album doesn't exist
+	assert.Equal(t, m.DB().Where("left_path=? AND right_path=?", "artist-2/", "album-2").Find(&db.Folder{}).Error, gorm.ErrRecordNotFound) // folder doesn't exist
+	assert.Equal(t, m.DB().Where("id=?", album.ID).Find(&db.Album{}).Error, gorm.ErrRecordNotFound)                                        // album doesn't exist
 }
 
 func TestDeleteArtist(t *testing.T) {
@@ -282,13 +321,13 @@ func TestDeleteArtist(t *testing.T) {
 	m.AddItems()
 	m.ScanAndClean()
 
-	assert.NoError(t, m.DB().Where("left_path=? AND right_path=?", "artist-2/", "album-2").Find(&db.Album{}).Error) // album exists
+	assert.NoError(t, m.DB().Where("left_path=? AND right_path=?", "artist-2/", "album-2").Find(&db.Folder{}).Error) // folder exists
 
 	m.RemoveAll("artist-2")
 	m.ScanAndClean()
 
-	assert.Equal(t, m.DB().Where("left_path=? AND right_path=?", "artist-2/", "album-2").Find(&db.Album{}).Error, gorm.ErrRecordNotFound) // album doesn't exist
-	assert.Equal(t, m.DB().Where("name=?", "artist-2").Find(&db.Artist{}).Error, gorm.ErrRecordNotFound)                                  // artist doesn't exist
+	assert.Equal(t, m.DB().Where("left_path=? AND right_path=?", "artist-2/", "album-2").Find(&db.Folder{}).Error, gorm.ErrRecordNotFound) // folder doesn't exist
+	assert.Equal(t, m.DB().Where("name=?", "artist-2").Find(&db.Artist{}).Error, gorm.ErrRecordNotFound)                                   // artist doesn't exist
 }
 
 func TestArtistMusicBrainzID(t *testing.T) {
@@ -428,10 +467,14 @@ func TestGenres(t *testing.T) {
 	t.Parallel()
 	m := mockfs.New(t)
 
+	// the genres of the tag album of the tracks in a folder
 	albumGenre := func(artist, album, genre string) error {
 		return m.DB().
-			Where("albums.left_path=? AND albums.right_path=? AND genres.name=?", artist, album, genre).
-			Joins("JOIN albums ON albums.id=album_genres.album_id").
+			Where(`album_genres.album_id IN (
+				SELECT tracks.album_id FROM tracks
+				JOIN folders ON folders.id=tracks.folder_id
+				WHERE folders.left_path=? AND folders.right_path=?)`, artist, album).
+			Where("genres.name=?", genre).
 			Joins("JOIN genres ON genres.id=album_genres.genre_id").
 			Find(&db.AlbumGenre{}).
 			Error
@@ -445,10 +488,10 @@ func TestGenres(t *testing.T) {
 
 	trackGenre := func(artist, album, filename, genreName string) error {
 		return m.DB().
-			Where("albums.left_path=? AND albums.right_path=? AND tracks.filename=? AND genres.name=?", artist, album, filename, genreName).
+			Where("folders.left_path=? AND folders.right_path=? AND tracks.filename=? AND genres.name=?", artist, album, filename, genreName).
 			Joins("JOIN tracks ON tracks.id=track_genres.track_id").
 			Joins("JOIN genres ON genres.id=track_genres.genre_id").
-			Joins("JOIN albums ON albums.id=tracks.album_id").
+			Joins("JOIN folders ON folders.id=tracks.folder_id").
 			Find(&db.TrackGenre{}).
 			Error
 	}
@@ -492,6 +535,8 @@ func TestGenres(t *testing.T) {
 
 	isAlbumGenre("artist-0/", "album-0", "genre-a") // album genre exists
 	isAlbumGenre("artist-0/", "album-0", "genre-b") // album genre exists
+	isAlbumGenre("artist-0/", "album-0", "genre-c") // album genres are the union of its tracks'
+	isAlbumGenre("artist-0/", "album-0", "genre-d") // album genres are the union of its tracks'
 
 	m.SetTrack("artist-0/album-0/track-0.flac", func(tags *mockfs.TagInfo) { normtag.Set(tags.Tags, normtag.Genre, "genre-aa;genre-bb") })
 	m.ScanAndClean()
@@ -514,9 +559,9 @@ func TestISRCs(t *testing.T) {
 
 	trackISRC := func(artist, album, filename, isrcVal string) error {
 		return m.DB().
-			Where("albums.left_path=? AND albums.right_path=? AND tracks.filename=? AND isrc=?", artist, album, filename, isrcVal).
+			Where("folders.left_path=? AND folders.right_path=? AND tracks.filename=? AND isrc=?", artist, album, filename, isrcVal).
 			Joins("JOIN tracks ON tracks.id=track_isrcs.track_id").
-			Joins("JOIN albums ON albums.id=tracks.album_id").
+			Joins("JOIN folders ON folders.id=tracks.folder_id").
 			Find(&db.TrackISRC{}).
 			Error
 	}
@@ -598,7 +643,7 @@ func TestMultiFolders(t *testing.T) {
 	m.AddItemsPrefix("m-3")
 	m.ScanAndClean()
 
-	var rootDirs []*db.Album
+	var rootDirs []*db.Folder
 	assert.NoError(t, m.DB().Where("parent_id IS NULL").Find(&rootDirs).Error)
 	assert.Equal(t, 3, len(rootDirs))
 	for i, r := range rootDirs {
@@ -613,7 +658,7 @@ func TestMultiFolders(t *testing.T) {
 	m.LogItems()
 
 	checkCover := func(root string, q string) {
-		assert.NoError(t, m.DB().Where(q, filepath.Join(m.TmpDir(), root)).Find(&db.Album{}).Error)
+		assert.NoError(t, m.DB().Where(q, filepath.Join(m.TmpDir(), root)).Find(&db.Folder{}).Error)
 	}
 
 	checkCover("m-1", "root_dir=? AND cover IS NULL")     // mf 1 no cover
@@ -695,13 +740,15 @@ func TestMultiFolderWithSharedArtist(t *testing.T) {
 		Group("albums.id").
 		Find(&artistAlbums).Error)
 
-	assert.Equal(t, 2, len(artistAlbums))
+	// albums are grouped by their tags across music paths, so the two copies are one album
+	require.Equal(t, 1, len(artistAlbums))
+	assert.Greater(t, artistAlbums[0].TagYear, 0)
+	assert.Equal(t, 2, artistAlbums[0].ChildCount)
+	assert.Greater(t, artistAlbums[0].Duration, 0)
 
-	for _, album := range artistAlbums {
-		assert.Greater(t, album.TagYear, 0)
-		assert.Greater(t, album.ChildCount, 0)
-		assert.Greater(t, album.Duration, 0)
-	}
+	var folders int
+	require.NoError(t, m.DB().Model(db.Folder{}).Where("right_path=?", "album-a").Count(&folders).Error)
+	assert.Equal(t, 2, folders) // still a folder in each music path
 }
 
 func TestTrackContributors(t *testing.T) {
@@ -730,7 +777,7 @@ func TestTrackContributors(t *testing.T) {
 	contributors := func(t *db.Track) []pair {
 		var out []pair
 		for _, c := range t.Credits {
-			if c.Role == db.RoleArtist {
+			if c.Role == db.RoleArtist || c.Role == db.RoleAlbumArtist {
 				continue
 			}
 			out = append(out, pair{Role: c.Role, Artist: c.Artist.Name})
@@ -809,17 +856,23 @@ func TestArtistsCreditedAs(t *testing.T) {
 		{"Liz Lamere", "Lamere"},
 	}, albumArtists)
 
-	var contributors []pair
+	var contributors, trackAlbumArtists []pair
 	for _, c := range track.Credits {
-		if c.Role == db.RoleArtist {
-			continue
+		switch c.Role {
+		case db.RoleArtist:
+		case db.RoleAlbumArtist:
+			trackAlbumArtists = append(trackAlbumArtists, pair{c.Artist.Name, c.CreditedAs})
+		default:
+			contributors = append(contributors, pair{c.Artist.Name, c.CreditedAs})
 		}
-		contributors = append(contributors, pair{c.Artist.Name, c.CreditedAs})
 	}
 	assert.ElementsMatch(t, []pair{
 		{"Liz Lamere", "Lamere"},
 		{"Alan Vega", ""},
 	}, contributors)
+
+	// the album's credits are aggregated from the album artists stored on each track
+	assert.ElementsMatch(t, albumArtists, trackAlbumArtists)
 }
 
 func TestSymlinkedAlbum(t *testing.T) {
@@ -837,10 +890,12 @@ func TestSymlinkedAlbum(t *testing.T) {
 	m.LogAlbums()
 
 	var track db.Track
-	require.NoError(t, m.DB().Preload("Album.Parent").Find(&track).Error) // track exists
-	require.NotNil(t, track.Album)                                        // track has album
-	require.NotZero(t, track.Album.Cover)                                 // album has cover
-	require.Equal(t, "artist-sym", track.Album.Parent.RightPath)          // artist is sym
+	require.NoError(t, m.DB().Preload("Folder.Parent").Preload("Album").Find(&track).Error) // track exists
+	require.NotNil(t, track.Folder)                                                         // track has folder
+	require.NotZero(t, track.Folder.Cover)                                                  // folder has cover
+	require.Equal(t, "artist-sym", track.Folder.Parent.RightPath)                           // artist is sym
+	require.NotNil(t, track.Album)                                                          // track has album
+	require.NotZero(t, track.Album.Cover)                                                   // album has the folder's cover
 
 	info, err := os.Stat(track.AbsPath())
 	require.NoError(t, err)            // track resolves
@@ -878,9 +933,13 @@ func TestSymlinkedSubdiscs(t *testing.T) {
 	m.LogAlbums()
 
 	var track db.Track
-	assert.NoError(t, m.DB().Preload("Album.Parent").Find(&track).Error) // track exists
-	assert.NotNil(t, track.Album)                                        // track has album
-	assert.Equal(t, "album-sym", track.Album.Parent.RightPath)           // artist is sym
+	require.NoError(t, m.DB().Preload("Folder.Parent").Find(&track).Error) // track exists
+	require.NotNil(t, track.Folder)                                        // track has folder
+	assert.Equal(t, "album-sym", track.Folder.Parent.RightPath)            // artist is sym
+
+	var albums int
+	require.NoError(t, m.DB().Model(db.Album{}).Count(&albums).Error)
+	assert.Equal(t, 1, albums) // both discs are one album
 
 	info, err := os.Stat(track.AbsPath())
 	assert.NoError(t, err)            // track resolves
@@ -900,9 +959,9 @@ func TestSymlinkEscapesMusicDirs(t *testing.T) {
 
 	m.ScanAndClean()
 
-	var albums []*db.Album
-	require.NoError(t, m.DB().Find(&albums).Error)
-	require.Len(t, albums, 3)
+	var folders []*db.Folder
+	require.NoError(t, m.DB().Find(&folders).Error)
+	require.Len(t, folders, 3)
 }
 
 func TestTagErrors(t *testing.T) {
@@ -927,9 +986,8 @@ func TestTagErrors(t *testing.T) {
 	assert.Equal(t, m.NumTracks()-2, st.SeenTracks())    // we saw all tracks bar the 2 broken ones
 	assert.Equal(t, m.NumTracks()-2, st.SeenTracksNew()) // we have all tracks bar the 2 broken ones
 
-	// album metadata falls back to the first readable track
-	var album db.Album
-	require.NoError(t, m.DB().Where("left_path=? AND right_path=?", "artist-1/", "album-0").Find(&album).Error)
+	// album metadata comes from the readable tracks
+	album := albumInFolder(t, m, "artist-1/", "album-0")
 	assert.Equal(t, "album-0", album.TagTitle)
 	assert.Equal(t, "artist-1", album.TagAlbumArtist)
 
@@ -968,16 +1026,36 @@ func TestCompilationAlbumWithoutAlbumArtist(t *testing.T) {
 	assert.NoError(t, m.DB().Model(&db.Track{}).Count(&trackCount).Error)
 	assert.Equal(t, 5, trackCount)
 
+	// albums follow each track's own tags. with no album artist and no compilation tag, the album
+	// artist falls back to each track's artist, so every artist gets their own album
 	var artists []*db.Artist
 	assert.NoError(t, m.DB().Joins("JOIN album_credits ON album_credits.artist_id=artists.id AND album_credits.role='albumartist'").Group("artists.id").Find(&artists).Error)
-	assert.Equal(t, 1, len(artists))             // we only have one album artist
-	assert.Equal(t, "artist 0", artists[0].Name) // it came from the first track's fallback to artist tag
+	assert.Equal(t, toAdd, len(artists))
 
-	var artistAlbums []*db.Album
-	assert.NoError(t, m.DB().Joins("JOIN album_credits ON album_credits.album_id=albums.id AND album_credits.role='albumartist'").Where("album_credits.artist_id=?", artists[0].ID).Find(&artistAlbums).Error)
-	assert.Equal(t, 1, len(artistAlbums)) // the artist has one album
-	assert.Equal(t, pathAlbum, artistAlbums[0].RightPath)
-	assert.Equal(t, pathArtist+"/", artistAlbums[0].LeftPath)
+	var albums int
+	assert.NoError(t, m.DB().Model(db.Album{}).Count(&albums).Error)
+	assert.Equal(t, toAdd, albums)
+
+	// still one folder with all the tracks
+	var folder db.Folder
+	assert.NoError(t, m.DB().Where("left_path=? AND right_path=?", pathArtist+"/", pathAlbum).Find(&folder).Error)
+	var folderTracks int
+	assert.NoError(t, m.DB().Model(db.Track{}).Where("folder_id=?", folder.ID).Count(&folderTracks).Error)
+	assert.Equal(t, toAdd, folderTracks)
+
+	// with a compilation tag they're one album, credited to various artists
+	for i := range toAdd {
+		m.SetTrack(fmt.Sprintf("%s/%s/track-%d.flac", pathArtist, pathAlbum, i), func(tags *mockfs.TagInfo) {
+			normtag.Set(tags.Tags, normtag.Compilation, "1")
+		})
+	}
+	m.ScanAndClean()
+
+	album := albumInFolder(t, m, pathArtist+"/", pathAlbum)
+	assert.Equal(t, "Various Artists", album.TagAlbumArtist)
+	assert.True(t, album.TagCompilation)
+	assert.NoError(t, m.DB().Model(db.Album{}).Count(&albums).Error)
+	assert.Equal(t, 1, albums)
 }
 
 func TestIncrementalScanNoChangeNoUpdatedAt(t *testing.T) {
@@ -997,6 +1075,15 @@ func TestIncrementalScanNoChangeNoUpdatedAt(t *testing.T) {
 	require.Len(t, albumsB, len(albumsA))
 	for i, album := range albumsA {
 		assert.Equal(t, album.UpdatedAt, albumsB[i].UpdatedAt, "album %d", album.ID)
+	}
+
+	var foldersA, foldersB []db.Folder
+	require.NoError(t, m.DB().Order("id").Find(&foldersA).Error)
+	m.ScanAndClean()
+	require.NoError(t, m.DB().Order("id").Find(&foldersB).Error)
+	require.Len(t, foldersB, len(foldersA))
+	for i, folder := range foldersA {
+		assert.Equal(t, folder.UpdatedAt, foldersB[i].UpdatedAt, "folder %d", folder.ID)
 	}
 }
 
@@ -1018,9 +1105,9 @@ func TestAlbumAndArtistSameNameWeirdness(t *testing.T) {
 
 	m.ScanAndClean()
 
-	var albums []*db.Album
-	assert.NoError(t, m.DB().Find(&albums).Error)
-	assert.Equal(t, len(albums), 5) // root, 2 artists, 2 albums
+	var folders []*db.Folder
+	assert.NoError(t, m.DB().Find(&folders).Error)
+	assert.Equal(t, len(folders), 5) // root, 2 artists, 2 albums
 }
 
 func TestNoOrphanedGenres(t *testing.T) {
@@ -1227,7 +1314,7 @@ func TestRootNoClobberOnError(t *testing.T) {
 	_, err := m.ScanAndCleanErr()
 	require.Error(t, err)
 
-	var roots []*db.Album
+	var roots []*db.Folder
 	require.NoError(t, m.DB().Find(&roots, "parent_id IS NULL").Error)
 	require.Len(t, roots, 1)
 	require.Equal(t, ".", roots[0].RightPath)
@@ -1249,11 +1336,11 @@ func TestPrefixOverlap(t *testing.T) {
 	m.ScanAndClean()
 
 	var taggedManual int
-	require.NoError(t, m.DB().Model(db.Album{}).Where("root_dir LIKE ?", `%/taggedmanual`).Count(&taggedManual).Error)
+	require.NoError(t, m.DB().Model(db.Folder{}).Where("root_dir LIKE ?", `%/taggedmanual`).Count(&taggedManual).Error)
 	require.Greater(t, taggedManual, 1)
 
 	var tagged int
-	require.NoError(t, m.DB().Model(db.Album{}).Where("root_dir LIKE ?", `%/tagged`).Count(&tagged).Error)
+	require.NoError(t, m.DB().Model(db.Folder{}).Where("root_dir LIKE ?", `%/tagged`).Count(&tagged).Error)
 	require.Greater(t, tagged, 1)
 }
 
@@ -1285,14 +1372,20 @@ func TestCreatedAtMatchesFileTime(t *testing.T) {
 	t.Run("track", func(t *testing.T) {
 		t.Parallel()
 		var track db.Track
-		require.NoError(t, m.DB().Where("filename=?", "track-0.flac").Find(&track, "album_id IN (SELECT id FROM albums WHERE right_path='album-0')").Error)
+		require.NoError(t, m.DB().Where("filename=?", "track-0.flac").Find(&track, "folder_id IN (SELECT id FROM folders WHERE right_path='album-0')").Error)
 		require.True(t, track.CreatedAt.Before(beforeScan), "track.CreatedAt %v should predate scan start %v (it should be the file's birth/mod time, not the scan time)", track.CreatedAt, beforeScan)
+	})
+
+	t.Run("folder", func(t *testing.T) {
+		t.Parallel()
+		var folder db.Folder
+		require.NoError(t, m.DB().Where("left_path=? AND right_path=?", "artist-0/", "album-0").Find(&folder).Error)
+		require.True(t, folder.CreatedAt.Before(beforeScan), "folder.CreatedAt %v should predate scan start %v (it should be the file's birth/mod time, not the scan time)", folder.CreatedAt, beforeScan)
 	})
 
 	t.Run("album", func(t *testing.T) {
 		t.Parallel()
-		var album db.Album
-		require.NoError(t, m.DB().Where("left_path=? AND right_path=?", "artist-0/", "album-0").Find(&album).Error)
+		album := albumInFolder(t, m, "artist-0/", "album-0")
 		require.True(t, album.CreatedAt.Before(beforeScan), "album.CreatedAt %v should predate scan start %v (it should be the file's birth/mod time, not the scan time)", album.CreatedAt, beforeScan)
 	})
 }

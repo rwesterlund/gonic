@@ -40,6 +40,10 @@ func TestGetAlbum(t *testing.T) {
 		query{url.Values{"id": {f.albumEmpty.SID().String()}}, "album_empty_zero_tracks", false},
 		// DSub suppresses the contributors list
 		query{url.Values{"id": {f.albumAB.SID().String()}, "c": {"DSub"}}, "album_ab_dsub_no_contributors", false},
+		// one album from two disc folders
+		query{url.Values{"id": {f.albumDiscs.SID().String()}}, "album_discs_two_folders", false},
+		// a folder id isn't an album id
+		query{url.Values{"id": {f.folderAA.SID().String()}}, "folder_id_not_found", false},
 	)
 }
 
@@ -87,6 +91,9 @@ func TestSearchThree(t *testing.T) {
 		// trailing * is treated as a prefix wildcard (iSub and similar clients)
 		query{url.Values{"query": {"albu*"}}, "q_prefix_albu", false},
 		query{url.Values{"query": {"artist-*"}}, "q_prefix_artist", false},
+		// songs match their artist and album too, and a song without an album is still found
+		query{url.Values{"query": {"artist-j2"}}, "q_song_by_artist", false},
+		query{url.Values{"query": {"root-track"}}, "q_song_without_album", false},
 	)
 }
 

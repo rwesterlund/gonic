@@ -82,7 +82,7 @@ func makeHTTPMock(query url.Values, user *db.User) (*httptest.ResponseRecorder, 
 //	    album-aa/               # multi-genre, mb id, replay gain
 //	      track-0.flac          # Rock;Pop
 //	      track-1.flac          # Rock
-//	      track-2.flac          # track-only, never reaches album. Jazz
+//	      track-2.flac          # Jazz
 //	    album-ab/               # multi-disc, folder cover, contributors
 //	      cover.png
 //	      d1-track-0.flac       # plural contributor tags
@@ -92,9 +92,12 @@ func makeHTTPMock(query url.Values, user *db.User) (*httptest.ResponseRecorder, 
 //	  collab-ab/album-collab/   # two album-artists, plural credit-as
 //	  split-ab/album-split/     # two album-artists, no credit-as
 //	  ärtist-c/album-ca/        # NameUDec
+//	  root-track.flac           # loose in the music path, no album tag
 //	m-1/
 //	  artist-a/album-cross/     # artist-a present in both folders
 //	  various/comp/             # Various Artists, track artists differ
+//	  jazz/                     # genre folder, loose tracks from 2 artists and 2 albums
+//	  artist-s/album-discs/     # one album split over CD1/ and CD2/
 type fixture struct {
 	contr *Controller
 	m     *mockfs.MockFS
@@ -110,6 +113,7 @@ type fixture struct {
 	artistC db.Artist // unicode name
 	artistX db.Artist // only ever a track artist
 
+	// tag albums
 	albumAA     db.Album
 	albumAB     db.Album
 	albumBA     db.Album
@@ -119,6 +123,18 @@ type fixture struct {
 	albumCross  db.Album
 	albumVA     db.Album
 	albumEmpty  db.Album
+	albumDiscs  db.Album // split over two disc folders
+
+	// folders, for the browse by folder endpoints
+	folderAA     db.Folder
+	folderAB     db.Folder
+	folderBA     db.Folder
+	folderCollab db.Folder
+	folderVA     db.Folder
+	folderEmpty  db.Folder
+	folderJazz   db.Folder // genre folder of loose tracks
+
+	trackRoot db.Track // in a music path's root, without an album
 
 	trackAB1 db.Track
 	trackVA0 db.Track
@@ -136,7 +152,7 @@ func newFixture(tb testing.TB) *fixture {
 			genre = "Rock;Pop"
 		}
 		if tr == 2 {
-			genre = "Jazz" // track-only genre, won't reach album_genres (set from track 0)
+			genre = "Jazz" // album genres are the union of the tracks'
 		}
 		m.SetTrack(path, func(info *mockfs.TagInfo) {
 			normtag.Set(info.Tags, normtag.Artist, "artist-a")
@@ -292,6 +308,40 @@ func newFixture(tb testing.TB) *fixture {
 		normtag.Set(info.Tags, normtag.ReleaseType, "Album, Compilation")
 	})
 
+	m.SetTrack("m-0/root-track.flac", func(info *mockfs.TagInfo) {
+		normtag.Set(info.Tags, normtag.Artist, "artist-a")
+		normtag.Set(info.Tags, normtag.Title, "root-track")
+		normtag.Set(info.Tags, normtag.Genre, "Rock")
+	})
+
+	for i, tt := range []struct{ artist, album string }{
+		{"artist-j1", "album-j1"},
+		{"artist-j2", "album-j2"},
+		{"artist-j2", "album-j2"},
+	} {
+		m.SetTrack(fmt.Sprintf("m-1/jazz/j-%d.flac", i), func(info *mockfs.TagInfo) {
+			normtag.Set(info.Tags, normtag.Artist, tt.artist)
+			normtag.Set(info.Tags, normtag.Album, tt.album)
+			normtag.Set(info.Tags, normtag.Title, fmt.Sprintf("jazz-track-%d", i))
+			normtag.Set(info.Tags, normtag.TrackNumber, fmt.Sprint(i+1))
+			normtag.Set(info.Tags, normtag.Date, "2015-05-05")
+			normtag.Set(info.Tags, normtag.Genre, "Jazz")
+		})
+	}
+
+	for disc := 1; disc <= 2; disc++ {
+		m.SetTrack(fmt.Sprintf("m-1/artist-s/album-discs/CD%d/track-0.flac", disc), func(info *mockfs.TagInfo) {
+			normtag.Set(info.Tags, normtag.Artist, "artist-s")
+			normtag.Set(info.Tags, normtag.AlbumArtist, "artist-s")
+			normtag.Set(info.Tags, normtag.Album, "album-discs")
+			normtag.Set(info.Tags, normtag.Title, fmt.Sprintf("disc-track-%d", disc))
+			normtag.Set(info.Tags, normtag.TrackNumber, "1")
+			normtag.Set(info.Tags, normtag.DiscNumber, fmt.Sprint(disc))
+			normtag.Set(info.Tags, normtag.Date, "2012-02-02")
+			normtag.Set(info.Tags, normtag.Genre, "Rock")
+		})
+	}
+
 	m.ScanAndClean()
 	m.ResetDates()
 
@@ -311,22 +361,31 @@ func newFixture(tb testing.TB) *fixture {
 	dbc.Where("name=?", "ärtist-c").First(&f.artistC)
 	dbc.Where("name=?", "artist-x").First(&f.artistX)
 
-	dbc.Where("right_path=? AND tag_title=?", "album-aa", "album-aa").First(&f.albumAA)
-	dbc.Where("right_path=? AND tag_title=?", "album-ab", "album-ab").First(&f.albumAB)
-	dbc.Where("right_path=? AND tag_title=?", "album-ba", "album-ba").First(&f.albumBA)
-	dbc.Where("right_path=? AND tag_title=?", "album-collab", "album-collab").First(&f.albumCollab)
-	dbc.Where("right_path=? AND tag_title=?", "album-split", "album-split").First(&f.albumSplit)
-	dbc.Where("right_path=? AND tag_title=?", "album-ca", "album-ca").First(&f.albumCa)
-	dbc.Where("right_path=? AND tag_title=?", "album-cross", "album-cross").First(&f.albumCross)
-	dbc.Where("right_path=? AND tag_title=?", "comp", "comp").First(&f.albumVA)
+	dbc.Where("tag_title=?", "album-aa").First(&f.albumAA)
+	dbc.Where("tag_title=?", "album-ab").First(&f.albumAB)
+	dbc.Where("tag_title=?", "album-ba").First(&f.albumBA)
+	dbc.Where("tag_title=?", "album-collab").First(&f.albumCollab)
+	dbc.Where("tag_title=?", "album-split").First(&f.albumSplit)
+	dbc.Where("tag_title=?", "album-ca").First(&f.albumCa)
+	dbc.Where("tag_title=?", "album-cross").First(&f.albumCross)
+	dbc.Where("tag_title=?", "comp").First(&f.albumVA)
+	dbc.Where("tag_title=?", "album-discs").First(&f.albumDiscs)
+
+	dbc.Where("right_path=?", "album-aa").First(&f.folderAA)
+	dbc.Where("right_path=?", "album-ab").First(&f.folderAB)
+	dbc.Where("right_path=?", "album-ba").First(&f.folderBA)
+	dbc.Where("right_path=?", "album-collab").First(&f.folderCollab)
+	dbc.Where("right_path=?", "comp").First(&f.folderVA)
+	dbc.Where("right_path=?", "jazz").First(&f.folderJazz)
+	dbc.Where("filename=?", "root-track.flac").First(&f.trackRoot)
 
 	dbc.
-		Joins("JOIN albums ON albums.id=tracks.album_id").
-		Where("tracks.filename=? AND albums.right_path=?", "d1-track-0.flac", "album-ab").
+		Joins("JOIN folders ON folders.id=tracks.folder_id").
+		Where("tracks.filename=? AND folders.right_path=?", "d1-track-0.flac", "album-ab").
 		First(&f.trackAB1)
 	dbc.
-		Joins("JOIN albums ON albums.id=tracks.album_id").
-		Where("tracks.filename=? AND albums.right_path=?", "track-0.flac", "comp").
+		Joins("JOIN folders ON folders.id=tracks.folder_id").
+		Where("tracks.filename=? AND folders.right_path=?", "track-0.flac", "comp").
 		First(&f.trackVA0)
 
 	star1 := time.Date(2020, 5, 1, 12, 0, 0, 0, time.UTC)
@@ -337,6 +396,11 @@ func newFixture(tb testing.TB) *fixture {
 	dbc.Save(&db.AlbumStar{UserID: admin.ID, AlbumID: f.albumAA.ID, StarDate: star1})
 	dbc.Save(&db.AlbumStar{UserID: admin.ID, AlbumID: f.albumCollab.ID, StarDate: star2})
 	dbc.Save(&db.AlbumRating{UserID: admin.ID, AlbumID: f.albumAA.ID, Rating: 4})
+
+	// folder stars and ratings are separate from album ones. these mirror the album ones above
+	dbc.Save(&db.FolderStar{UserID: admin.ID, FolderID: f.folderAA.ID, StarDate: star1})
+	dbc.Save(&db.FolderStar{UserID: admin.ID, FolderID: f.folderCollab.ID, StarDate: star2})
+	dbc.Save(&db.FolderRating{UserID: admin.ID, FolderID: f.folderAA.ID, Rating: 4})
 
 	dbc.Save(&db.ArtistStar{UserID: admin.ID, ArtistID: f.artistA.ID, StarDate: star1})
 	dbc.Save(&db.ArtistRating{UserID: admin.ID, ArtistID: f.artistA.ID, Rating: 5})
@@ -357,22 +421,33 @@ func newFixture(tb testing.TB) *fixture {
 	dbc.Save(&db.AlbumStar{UserID: alt.ID, AlbumID: f.albumBA.ID, StarDate: star2})
 	dbc.Save(&db.ArtistStar{UserID: alt.ID, ArtistID: f.artistC.ID, StarDate: star2})
 	dbc.Save(&db.AlbumRating{UserID: alt.ID, AlbumID: f.albumAB.ID, Rating: 5})
+	dbc.Save(&db.FolderStar{UserID: alt.ID, FolderID: f.folderBA.ID, StarDate: star2})
+	dbc.Save(&db.FolderRating{UserID: alt.ID, FolderID: f.folderAB.ID, Rating: 5})
 	seedAlbumPlay(tb, dbc, alt.ID, f.albumCollab.ID, play1, 3, 300)
 
 	f.trackVA0.HasEmbeddedCover = true
 	dbc.Save(&f.trackVA0)
 	f.albumVA.EmbeddedCoverTrackID = &f.trackVA0.ID
 	dbc.Save(&f.albumVA)
+	f.folderVA.EmbeddedCoverTrackID = &f.trackVA0.ID
+	dbc.Save(&f.folderVA)
 
-	var artistAFolder db.Album
+	var artistAFolder db.Folder
 	dbc.
 		Where("right_path=? AND root_dir=?", "artist-a", filepath.Join(m.TmpDir(), "m-0")).
 		First(&artistAFolder)
+	f.folderEmpty = db.Folder{
+		LeftPath:   "artist-a/",
+		RightPath:  "empty-album",
+		RootDir:    filepath.Join(m.TmpDir(), "m-0"),
+		ParentID:   artistAFolder.ID,
+		CreatedAt:  time.Date(2020, 0, 0, 0, 0, 0, 0, time.UTC),
+		UpdatedAt:  time.Date(2020, 0, 0, 0, 0, 0, 0, time.UTC),
+		ModifiedAt: time.Date(2020, 0, 0, 0, 0, 0, 0, time.UTC),
+	}
+	require.NoError(tb, dbc.Save(&f.folderEmpty).Error)
 	f.albumEmpty = db.Album{
-		LeftPath:       "artist-a/",
-		RightPath:      "empty-album",
-		RootDir:        filepath.Join(m.TmpDir(), "m-0"),
-		ParentID:       artistAFolder.ID,
+		GroupKey:       "test:empty-album",
 		TagTitle:       "empty-album",
 		TagAlbumArtist: "artist-a",
 		TagYear:        2015,

@@ -6,17 +6,17 @@
     "serverVersion": "",
     "openSubsonic": true,
     "directory": {
-      "id": "al-3",
-      "parent": "al-2",
+      "id": "fo-3",
+      "parent": "fo-2",
       "name": "album-aa",
       "starred": "2020-05-01T12:00:00Z",
       "userRating": 4,
       "averageRating": 4,
       "child": [
         {
-          "id": "tr-1",
+          "id": "tr-2",
           "album": "album-aa",
-          "albumId": "al-3",
+          "albumId": "al-1",
           "artist": "artist-a",
           "artistId": "ar-1",
           "artists": [
@@ -45,7 +45,7 @@
           ],
           "isDir": false,
           "isVideo": false,
-          "parent": "al-3",
+          "parent": "fo-3",
           "path": "artist-a/album-aa/track-0.flac",
           "suffix": "flac",
           "title": "title-0",
@@ -66,9 +66,9 @@
           "played": "2020-07-01T12:00:00Z"
         },
         {
-          "id": "tr-2",
+          "id": "tr-3",
           "album": "album-aa",
-          "albumId": "al-3",
+          "albumId": "al-1",
           "artist": "artist-a",
           "artistId": "ar-1",
           "artists": [
@@ -94,7 +94,7 @@
           ],
           "isDir": false,
           "isVideo": false,
-          "parent": "al-3",
+          "parent": "fo-3",
           "path": "artist-a/album-aa/track-1.flac",
           "suffix": "flac",
           "title": "title-1",
@@ -115,9 +115,9 @@
           "played": "2020-07-01T12:00:00Z"
         },
         {
-          "id": "tr-3",
+          "id": "tr-4",
           "album": "album-aa",
-          "albumId": "al-3",
+          "albumId": "al-1",
           "artist": "artist-a",
           "artistId": "ar-1",
           "artists": [
@@ -143,7 +143,7 @@
           ],
           "isDir": false,
           "isVideo": false,
-          "parent": "al-3",
+          "parent": "fo-3",
           "path": "artist-a/album-aa/track-2.flac",
           "suffix": "flac",
           "title": "title-2",

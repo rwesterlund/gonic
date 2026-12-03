@@ -8,7 +8,7 @@
     "starred": {
       "album": [
         {
-          "id": "al-6",
+          "id": "fo-6",
           "album": "album-ba",
           "artist": "artist-b",
           "artists": [],
@@ -27,7 +27,7 @@
           ],
           "isDir": true,
           "isVideo": false,
-          "parent": "al-5",
+          "parent": "fo-5",
           "title": "album-ba",
           "mediaType": "album",
           "year": 2017,

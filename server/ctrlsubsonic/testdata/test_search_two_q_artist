@@ -8,24 +8,29 @@
     "searchResult2": {
       "artist": [
         {
-          "id": "al-2",
-          "parent": "al-1",
+          "id": "fo-2",
+          "parent": "fo-1",
           "name": "artist-a"
         },
         {
-          "id": "al-5",
-          "parent": "al-1",
+          "id": "fo-5",
+          "parent": "fo-1",
           "name": "artist-b"
         },
         {
-          "id": "al-11",
-          "parent": "al-1",
+          "id": "fo-11",
+          "parent": "fo-1",
           "name": "ärtist-c"
         },
         {
-          "id": "al-14",
-          "parent": "al-13",
+          "id": "fo-14",
+          "parent": "fo-13",
           "name": "artist-a"
+        },
+        {
+          "id": "fo-16",
+          "parent": "fo-13",
+          "name": "artist-s"
         }
       ]
     }

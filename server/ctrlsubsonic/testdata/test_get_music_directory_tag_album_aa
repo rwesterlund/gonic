@@ -1,0 +1,165 @@
+{
+  "subsonic-response": {
+    "status": "ok",
+    "version": "1.16.1",
+    "type": "gonic",
+    "serverVersion": "",
+    "openSubsonic": true,
+    "directory": {
+      "id": "al-1",
+      "name": "album-aa",
+      "child": [
+        {
+          "id": "tr-2",
+          "album": "album-aa",
+          "albumId": "al-1",
+          "artist": "artist-a",
+          "artistId": "ar-1",
+          "artists": [
+            {
+              "id": "ar-1",
+              "name": "artist-a"
+            }
+          ],
+          "displayArtist": "artist-a",
+          "albumArtists": [],
+          "displayAlbumArtist": "",
+          "contributors": [],
+          "displayComposer": "",
+          "bitRate": 100,
+          "contentType": "audio/flac",
+          "created": "2019-11-30T00:00:00Z",
+          "duration": 100,
+          "genre": "Rock",
+          "genres": [
+            {
+              "name": "Rock"
+            },
+            {
+              "name": "Pop"
+            }
+          ],
+          "isDir": false,
+          "isVideo": false,
+          "parent": "al-1",
+          "path": "artist-a/album-aa/track-0.flac",
+          "suffix": "flac",
+          "title": "title-0",
+          "track": 1,
+          "discNumber": 1,
+          "type": "music",
+          "mediaType": "song",
+          "year": 2018,
+          "musicBrainzId": "00000000-0000-0000-0000-aa0000000000",
+          "isrc": [],
+          "replayGain": {
+            "trackGain": -3.5,
+            "trackPeak": 0.95,
+            "albumGain": -4,
+            "albumPeak": 0.99
+          },
+          "playCount": 3,
+          "played": "2020-07-01T12:00:00Z"
+        },
+        {
+          "id": "tr-3",
+          "album": "album-aa",
+          "albumId": "al-1",
+          "artist": "artist-a",
+          "artistId": "ar-1",
+          "artists": [
+            {
+              "id": "ar-1",
+              "name": "artist-a"
+            }
+          ],
+          "displayArtist": "artist-a",
+          "albumArtists": [],
+          "displayAlbumArtist": "",
+          "contributors": [],
+          "displayComposer": "",
+          "bitRate": 100,
+          "contentType": "audio/flac",
+          "created": "2019-11-30T00:00:00Z",
+          "duration": 100,
+          "genre": "Rock",
+          "genres": [
+            {
+              "name": "Rock"
+            }
+          ],
+          "isDir": false,
+          "isVideo": false,
+          "parent": "al-1",
+          "path": "artist-a/album-aa/track-1.flac",
+          "suffix": "flac",
+          "title": "title-1",
+          "track": 2,
+          "discNumber": 1,
+          "type": "music",
+          "mediaType": "song",
+          "year": 2018,
+          "musicBrainzId": "00000000-0000-0000-0000-aa0000000001",
+          "isrc": [],
+          "replayGain": {
+            "trackGain": -3.5,
+            "trackPeak": 0.95,
+            "albumGain": -4,
+            "albumPeak": 0.99
+          },
+          "playCount": 3,
+          "played": "2020-07-01T12:00:00Z"
+        },
+        {
+          "id": "tr-4",
+          "album": "album-aa",
+          "albumId": "al-1",
+          "artist": "artist-a",
+          "artistId": "ar-1",
+          "artists": [
+            {
+              "id": "ar-1",
+              "name": "artist-a"
+            }
+          ],
+          "displayArtist": "artist-a",
+          "albumArtists": [],
+          "displayAlbumArtist": "",
+          "contributors": [],
+          "displayComposer": "",
+          "bitRate": 100,
+          "contentType": "audio/flac",
+          "created": "2019-11-30T00:00:00Z",
+          "duration": 100,
+          "genre": "Jazz",
+          "genres": [
+            {
+              "name": "Jazz"
+            }
+          ],
+          "isDir": false,
+          "isVideo": false,
+          "parent": "al-1",
+          "path": "artist-a/album-aa/track-2.flac",
+          "suffix": "flac",
+          "title": "title-2",
+          "track": 3,
+          "discNumber": 1,
+          "type": "music",
+          "mediaType": "song",
+          "year": 2018,
+          "musicBrainzId": "00000000-0000-0000-0000-aa0000000002",
+          "isrc": [],
+          "replayGain": {
+            "trackGain": -3.5,
+            "trackPeak": 0.95,
+            "albumGain": -4,
+            "albumPeak": 0.99
+          },
+          "playCount": 3,
+          "played": "2020-07-01T12:00:00Z"
+        }
+      ]
+    }
+  }
+}
