@@ -57,7 +57,12 @@ func (c *Controller) ServeGetIndexes(r *http.Request) *spec.Response {
 			}
 			resp = append(resp, indexMap[key])
 		}
-		indexMap[key].Artists = append(indexMap[key].Artists, spec.NewArtistByFolder(folder))
+		artist := spec.NewArtistByFolder(folder)
+		// clients like Symfonium ignore coverArt on indexes, and only load an image from artistImageUrl
+		if artist.CoverID != nil {
+			artist.ArtistImageURL = c.genArtistCoverURL(r, artist.CoverID, 600)
+		}
+		indexMap[key].Artists = append(indexMap[key].Artists, artist)
 	}
 
 	// tracks directly in a music path

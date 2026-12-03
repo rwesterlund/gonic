@@ -301,6 +301,7 @@ type Artist struct {
 	ID             *specid.ID `xml:"id,attr,omitempty"           json:"id"`
 	Name           string     `xml:"name,attr"                   json:"name"`
 	CoverID        *specid.ID `xml:"coverArt,attr,omitempty"     json:"coverArt,omitempty"`
+	ArtistImageURL string     `xml:"artistImageUrl,attr,omitempty" json:"artistImageUrl,omitempty"` // some clients only show this one, see ServeGetIndexes
 	AlbumCount     int        `xml:"albumCount,attr"             json:"albumCount"`
 	MusicBrainzID  string     `xml:"musicBrainzId,attr"          json:"musicBrainzId"`
 	Disambiguation string     `xml:"disambiguation,attr"         json:"disambiguation"`

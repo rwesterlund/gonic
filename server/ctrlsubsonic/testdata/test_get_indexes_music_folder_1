@@ -50,6 +50,7 @@
               "id": "fo-21",
               "name": "various",
               "coverArt": "tr-17",
+              "artistImageUrl": "http:///rest/getCoverArt?c=test\u0026f=json\u0026id=tr-17\u0026musicFolderId=1\u0026p=admin\u0026size=600\u0026u=admin\u0026v=1",
               "albumCount": 1,
               "musicBrainzId": "",
               "disambiguation": "",

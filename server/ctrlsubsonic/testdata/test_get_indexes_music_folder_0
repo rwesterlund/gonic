@@ -16,6 +16,7 @@
               "id": "fo-2",
               "name": "artist-a",
               "coverArt": "fo-4",
+              "artistImageUrl": "http:///rest/getCoverArt?c=test\u0026f=json\u0026id=fo-4\u0026musicFolderId=0\u0026p=admin\u0026size=600\u0026u=admin\u0026v=1",
               "albumCount": 3,
               "musicBrainzId": "",
               "disambiguation": "",

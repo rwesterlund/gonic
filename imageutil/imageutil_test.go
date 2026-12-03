@@ -1,6 +1,8 @@
 package imageutil
 
 import (
+	"bytes"
+	"encoding/base64"
 	"errors"
 	"image"
 	"io"
@@ -10,6 +12,17 @@ import (
 
 	"github.com/stretchr/testify/require"
 )
+
+func TestDecodeLimitWebP(t *testing.T) {
+	t.Parallel()
+	// a 1x1 lossless webp
+	data, err := base64.StdEncoding.DecodeString("UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==")
+	require.NoError(t, err)
+
+	img, err := DecodeLimit(bytes.NewReader(data), 1_000_000)
+	require.NoError(t, err)
+	require.Equal(t, image.Rect(0, 0, 1, 1), img.Bounds())
+}
 
 func TestDecodeLimitPixelCountOverflow(t *testing.T) {
 	t.Parallel()

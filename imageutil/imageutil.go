@@ -12,6 +12,7 @@ import (
 	_ "golang.org/x/image/bmp"
 	"golang.org/x/image/draw"
 	_ "golang.org/x/image/tiff"
+	_ "golang.org/x/image/webp" // embedded covers are sometimes webp
 )
 
 func DecodeLimit(r io.Reader, maxPixels int) (image.Image, error) {
