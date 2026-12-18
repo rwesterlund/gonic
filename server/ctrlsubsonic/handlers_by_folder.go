@@ -79,7 +79,7 @@ func (c *Controller) ServeGetIndexes(r *http.Request) *spec.Response {
 	transcodeMeta := streamGetTranscodeMeta(c.dbc, user.ID, params.GetOr("c", ""))
 	var children []*spec.TrackChild
 	for _, t := range tracks {
-		child := spec.NewTCTrackByFolder(t, t.Folder)
+		child := spec.NewTCTrackInDirectory(t, t.Folder)
 		child.TranscodeMeta = transcodeMeta
 		children = append(children, child)
 	}
@@ -145,8 +145,7 @@ func (c *Controller) ServeGetMusicDirectory(r *http.Request) *spec.Response {
 	err = c.dbc.
 		Scopes(spec.LoadTrackByFolder(user.ID)).
 		Where("folder_id=?", id.Value).
-		Order("tracks.tag_disc_number, tracks.tag_track_number").
-		Order("filename").
+		Order("tracks.filename COLLATE NOCASE").
 		Find(&childTracks).
 		Error
 	if err != nil {
@@ -156,7 +155,7 @@ func (c *Controller) ServeGetMusicDirectory(r *http.Request) *spec.Response {
 	transcodeMeta := streamGetTranscodeMeta(c.dbc, user.ID, params.GetOr("c", ""))
 
 	for _, ch := range childTracks {
-		toAppend := spec.NewTCTrackByFolder(ch, &folder.Folder)
+		toAppend := spec.NewTCTrackInDirectory(ch, &folder.Folder)
 		if v, _ := params.Get("c"); v == "Jamstash" {
 			// jamstash thinks it can't play flacs
 			toAppend.ContentType = transcode.CodecMP3.MIME

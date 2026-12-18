@@ -7,6 +7,7 @@ import (
 	"math"
 	"path/filepath"
 	"sort"
+	"strings"
 
 	"github.com/jinzhu/gorm"
 
@@ -263,6 +264,14 @@ func NewTCTrackByFolder(t *TrackRow, parent *db.Folder) *TrackChild {
 			AlbumPeak: t.ReplayGainAlbumPeak,
 		}
 	}
+	return trCh
+}
+
+// NewTCTrackInDirectory is NewTCTrackByFolder for a track listed inside its folder. its title is the
+// file name without the extension, so that the listing reads like the folder does on disk.
+func NewTCTrackInDirectory(t *TrackRow, parent *db.Folder) *TrackChild {
+	trCh := NewTCTrackByFolder(t, parent)
+	trCh.Title = cmp.Or(strings.TrimSuffix(t.Filename, t.Ext()), t.Filename)
 	return trCh
 }
 

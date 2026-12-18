@@ -1,9 +1,12 @@
 package ctrlsubsonic
 
 import (
+	"encoding/json"
 	"net/url"
 	"path/filepath"
 	"testing"
+
+	"github.com/stretchr/testify/require"
 
 	"go.senan.xyz/gonic/db"
 )
@@ -37,6 +40,37 @@ func TestGetMusicDirectory(t *testing.T) {
 		// a folder of disc folders, with an inherited cover
 		query{url.Values{"id": {f.folderID("m-1", "album-discs")}}, "album_discs_folder", false},
 	)
+}
+
+// a folder lists its files by name, like on disk, whatever their disc and track tags say
+func TestGetMusicDirectorySortedByFilename(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	require.NoError(t, f.dbc.
+		Model(db.Track{}).
+		Where("folder_id=? AND filename=?", f.folderJazz.ID, "j-0.flac").
+		UpdateColumns(map[string]any{"tag_disc_number": 2, "tag_track_number": 9}).
+		Error)
+
+	var body struct {
+		Response struct {
+			Directory struct {
+				Child []struct {
+					Title string `json:"title"`
+					Track int    `json:"track"`
+				} `json:"child"`
+			} `json:"directory"`
+		} `json:"subsonic-response"`
+	}
+	resp := f.query(t, f.contr.ServeGetMusicDirectory, f.admin, url.Values{"id": {f.folderJazz.SID().String()}})
+	require.NoError(t, json.Unmarshal([]byte(resp), &body))
+
+	children := body.Response.Directory.Child
+	require.Len(t, children, 3)
+	require.Equal(t, 9, children[0].Track)
+	for i, title := range []string{"j-0", "j-1", "j-2"} {
+		require.Equal(t, title, children[i].Title)
+	}
 }
 
 func TestGetArtistInfo(t *testing.T) {
