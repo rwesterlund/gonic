@@ -3,6 +3,7 @@ package ctrlsubsonic
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"image"
@@ -75,7 +76,15 @@ func (c *Controller) ServeGetCoverArt(w http.ResponseWriter, r *http.Request) *s
 	c.coverCache.RLock()
 	defer c.coverCache.RUnlock()
 
-	cachePath, err := fileutil.SafeJoin(c.coverCache.Path(), fmt.Sprintf("%s-%d%s", id, size, coverCacheExt))
+	sourceKey := sourcePath
+	if id.Type == specid.Artist {
+		// artist covers have no path, they come from the image url
+		if info, err := c.artistInfoCache.Get(r.Context(), id.Value); err == nil {
+			sourceKey = info.ImageURL
+		}
+	}
+
+	cachePath, err := fileutil.SafeJoin(c.coverCache.Path(), coverCacheName(id, sourceKey, size))
 	if err != nil {
 		return spec.NewError(0, "bad cover id %q: %v", id, err)
 	}
@@ -106,7 +115,7 @@ func (c *Controller) ServeGetCoverArt(w http.ResponseWriter, r *http.Request) *s
 	minSize := min(size, max(img.Bounds().Dx(), img.Bounds().Dy()))
 
 	if minSize != size {
-		cachePath, err = fileutil.SafeJoin(c.coverCache.Path(), fmt.Sprintf("%s-%d%s", id, minSize, coverCacheExt))
+		cachePath, err = fileutil.SafeJoin(c.coverCache.Path(), coverCacheName(id, sourceKey, minSize))
 		if err != nil {
 			return spec.NewError(0, "bad cover id %q: %v", id, err)
 		}
@@ -133,6 +142,13 @@ func (c *Controller) ServeGetCoverArt(w http.ResponseWriter, r *http.Request) *s
 }
 
 const coverCacheExt = ".jpeg"
+
+// coverCacheName includes a hash of where the cover comes from, since an id alone isn't enough. ids
+// are reassigned when the database is rebuilt, while the cache directory stays.
+func coverCacheName(id specid.ID, sourceKey string, size int) string {
+	hash := sha256.Sum256([]byte(sourceKey))
+	return fmt.Sprintf("%s-%x-%d%s", id, hash[:8], size, coverCacheExt)
+}
 
 // must match coverCacheExt
 func coverCacheEncode(w io.Writer, img image.Image) error {

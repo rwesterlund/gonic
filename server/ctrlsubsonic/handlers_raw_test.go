@@ -105,3 +105,48 @@ func TestGetCoverArtFolderAndAlbum(t *testing.T) {
 		require.Greater(t, c.G, c.R, id)
 	}
 }
+
+// ids are reassigned when the database is rebuilt, but the cover cache stays. a cached cover must not
+// be served for an id that has come to mean something else
+func TestGetCoverArtIDReassigned(t *testing.T) {
+	t.Parallel()
+
+	f := newFixture(t)
+	f.contr.coverCache = cache.New(t.TempDir(), 10)
+
+	dir := filepath.Join(f.m.TmpDir(), "m-0", "artist-a", "album-ab")
+	writeCover := func(name string, c color.Color) {
+		img := image.NewRGBA(image.Rect(0, 0, 4, 4))
+		for x := range 4 {
+			for y := range 4 {
+				img.Set(x, y, c)
+			}
+		}
+		file, err := os.Create(filepath.Join(dir, name))
+		require.NoError(t, err)
+		require.NoError(t, png.Encode(file, img))
+		require.NoError(t, file.Close())
+	}
+	getCover := func(size int) color.RGBA {
+		w, r := makeHTTPMock(url.Values{"id": {f.folderAB.SID().String()}, "size": {fmt.Sprint(size)}}, f.admin)
+		require.Nil(t, f.contr.ServeGetCoverArt(w, r))
+		img, _, err := image.Decode(w.Body)
+		require.NoError(t, err)
+		return color.RGBAModel.Convert(img.At(0, 0)).(color.RGBA)
+	}
+
+	// both exist before anything is cached, so file times can't tell them apart
+	writeCover("cover.png", color.RGBA{R: 255, A: 255})
+	writeCover("other.png", color.RGBA{B: 255, A: 255})
+
+	for _, size := range []int{2, 600} {
+		c := getCover(size)
+		require.Greater(t, c.R, c.B)
+	}
+
+	require.NoError(t, f.dbc.Model(&f.folderAB).UpdateColumn("cover", "other.png").Error)
+	for _, size := range []int{2, 600} {
+		c := getCover(size)
+		require.Greater(t, c.B, c.R, "size %d", size)
+	}
+}
