@@ -58,7 +58,7 @@ func (c *Controller) ServeGetIndexes(r *http.Request) *spec.Response {
 			resp = append(resp, indexMap[key])
 		}
 		artist := spec.NewArtistByFolder(folder)
-		// clients like Symfonium ignore coverArt on indexes, and only load an image from artistImageUrl
+		// the documented image field for these entries is artistImageUrl, not coverArt
 		if artist.CoverID != nil {
 			artist.ArtistImageURL = c.genArtistCoverURL(r, artist.CoverID, 600)
 		}
