@@ -1,8 +1,11 @@
 package ctrlsubsonic
 
 import (
+	"encoding/json"
 	"net/url"
 	"testing"
+
+	"github.com/stretchr/testify/require"
 )
 
 func TestGetArtists(t *testing.T) {
@@ -75,6 +78,38 @@ func TestGetAlbumListTwo(t *testing.T) {
 		query{url.Values{"type": {"starred"}, "size": {"50"}}, "starred_alt", false},
 		query{url.Values{"type": {"highest"}, "size": {"50"}}, "highest_alt", false},
 	)
+}
+
+// clients such as Music Assistant fetch parent with getAlbum when a song has no albumId, so songs
+// browsed by tag must never give a folder as their parent
+func TestSongsByTagHaveNoFolderParent(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+
+	var body struct {
+		Response struct {
+			Result struct {
+				Song []struct {
+					ID      string `json:"id"`
+					Parent  string `json:"parent"`
+					AlbumID string `json:"albumId"`
+				} `json:"song"`
+			} `json:"searchResult3"`
+		} `json:"subsonic-response"`
+	}
+	resp := f.query(t, f.contr.ServeSearchThree, f.admin, url.Values{"query": {`""`}, "songCount": {"500"}})
+	require.NoError(t, json.Unmarshal([]byte(resp), &body))
+
+	songs := body.Response.Result.Song
+	require.NotEmpty(t, songs)
+	var withoutAlbum int
+	for _, s := range songs {
+		require.Equal(t, s.AlbumID, s.Parent, "song %s", s.ID)
+		if s.AlbumID == "" {
+			withoutAlbum++
+		}
+	}
+	require.Positive(t, withoutAlbum, "the fixture has songs without an album")
 }
 
 func TestSearchThree(t *testing.T) {

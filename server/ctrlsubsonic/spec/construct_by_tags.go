@@ -145,7 +145,7 @@ func NewTrackByTags(client string, t *TrackRow, album *db.Album) *TrackChild {
 		Duration:           t.Length,
 		Genres:             []*GenreRef{},
 		ISRC:               []string{},
-		ParentID:           cmp.Or(t.AlbumSID(), t.FolderSID()),
+		ParentID:           t.AlbumSID(), // none without an album: clients use parent as the album id when there's no albumId
 		Path:               t.RelPath(),
 		Size:               t.Size,
 		Suffix:             formatExt(t.Ext()),

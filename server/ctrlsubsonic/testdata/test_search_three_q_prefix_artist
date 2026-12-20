@@ -106,7 +106,6 @@
           ],
           "isDir": false,
           "isVideo": false,
-          "parent": "fo-1",
           "path": "root-track.flac",
           "suffix": "flac",
           "title": "root-track",
